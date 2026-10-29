@@ -1,0 +1,44 @@
+# Instrucciones locales de Claude Code (decisión de Bruno: no se versiona)
+CLAUDE.md
+
+# Secretos y credenciales
+.env
+.env.*
+!.env.example
+secrets/
+*.p12
+*.pem
+*.key
+*.pfx
+*.cer
+*.csr
+*.mobileprovision
+*-sa.json
+google-sa*.json
+service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Herramientas
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Docker / datos locales
+pgdata/
+
+# Entorno y editores
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
