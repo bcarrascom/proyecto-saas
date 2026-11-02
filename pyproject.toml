@@ -10,6 +10,7 @@ dependencies = [
     "alembic",
     "psycopg[binary]",
     "pydantic-settings",
+    "argon2-cffi>=25.1.0",
 ]
 
 [dependency-groups]
