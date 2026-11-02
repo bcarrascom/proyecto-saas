@@ -10,9 +10,11 @@
   Aún sin migraciones: los modelos llegan en la Fase 1.
 - Test de `/health` en verde; `ruff` limpio.
 
+- Verificación manual hecha (2026-11-02): `docker compose up -d --wait` deja Postgres 16 healthy,
+  `alembic upgrade head` corre contra la BD real y `uvicorn` responde `200 {"estado":"ok"}` en `/health`.
+
 ### Pendiente
-- Verificar con Docker Desktop encendido: `docker compose up -d --wait`, `alembic upgrade head` contra Postgres real
-  y `uvicorn app.main:app` respondiendo `/health`.
+- Push y merge de `feature/esqueleto` a `main`. Siguiente: Fase 1 (`feature/dominio-y-bd`).
 
 ### Decisiones
 - `CLAUDE.md` queda ignorado por git (decisión de Bruno): las instrucciones del proyecto son locales.
