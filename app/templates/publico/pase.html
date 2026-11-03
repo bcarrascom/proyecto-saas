@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "publico/_tarjeta.html" import tarjeta %}
+
+{% block titulo %}Mi tarjeta · {{ negocio.nombre }}{% endblock %}
+{% block color_tema %}{{ negocio.color_fondo }}{% endblock %}
+
+{% block contenido %}
+<div data-pase="/p/{{ cliente.serial }}/estado" data-version="{{ version }}">
+  {{ tarjeta(negocio, cliente.sellos_actuales, nombre=cliente.nombre, qr=qr, serial=cliente.serial) }}
+</div>
+<p class="nota">
+  Muestra este código en {{ negocio.nombre }} para sumar sellos.<br>
+  Guarda esta página en tus favoritos o en la pantalla de inicio.
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pase.js" defer></script>
+{% endblock %}

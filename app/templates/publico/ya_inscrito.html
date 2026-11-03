@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block titulo %}Ya estás inscrito · {{ negocio.nombre }}{% endblock %}
+{% block color_tema %}{{ negocio.color_fondo }}{% endblock %}
+
+{% block contenido %}
+<div class="panel">
+  <h1>Ya estás inscrito</h1>
+  <p class="subtitulo">
+    Ese celular o correo ya tiene una tarjeta en {{ negocio.nombre }}.
+    Por seguridad, no la mostramos en un teléfono nuevo.
+  </p>
+  <p class="subtitulo">
+    Pide ayuda en el local: te buscan por tu celular o correo y te muestran tu tarjeta para que la abras aquí.
+  </p>
+  <a class="boton boton--secundario" href="/n/{{ negocio.slug }}">Volver</a>
+</div>
+{% endblock %}

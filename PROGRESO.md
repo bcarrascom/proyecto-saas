@@ -1,6 +1,7 @@
 # PROGRESO
 
-## Estado: Fase 1 terminada (rama `feature/dominio-bd`). Siguiente: Fase 2 — producto visual.
+## Estado: Fase 2 en curso — parte 1/3 terminada (rama `feature/registro-pase-web`).
+Siguiente: parte 2/3, panel del cajero (`feature/panel-cajero`).
 
 ---
 
@@ -51,6 +52,44 @@
 - La validación de teléfono (formato chileno) y de fecha de cumpleaños va en el formulario de registro (Fase 2).
 - pytest muestra un warning de Starlette sobre `httpx` (sugiere `httpx2`). No afecta; revisar al actualizar.
 
-### Verificación manual pendiente (Bruno)
-- Crear un usuario con `crear_usuario_negocio` (el ingreso de contraseña por teclado no se pudo automatizar).
-- Opcional: revisar los datos demo (`docker compose exec postgres psql -U app -d fidelizacion`).
+### Verificación manual ✅
+- Bruno probó `crear_usuario_negocio` con ingreso de contraseña por teclado.
+
+## Fase 2 — Producto visual, sin wallets (en curso)
+Dividida en 3 branches: registro y pase web → panel del cajero → panel del dueño.
+
+### Parte 1/3 — Registro y pase web ✅
+- **Base visual**: `app/plantillas.py` (Jinja2 + helpers), `base.html`, `app/static/css/app.css`
+  y la tarjeta como macro reutilizable (`publico/_tarjeta.html`). Colores del negocio como variables CSS.
+- **Pase web** `GET /p/{serial}`: tarjeta con sellos y QR (SVG con `segno`, contiene solo el serial).
+  `GET /p/{serial}/estado` (JSON sin datos personales) + `static/js/pase.js`: polling cada 4 s,
+  animación del sello nuevo, pausa con la pestaña oculta.
+- **Landing** `GET/POST /n/{slug}`: vista previa de la tarjeta y formulario; `app/services/clientes.py`
+  (normalización de celular y correo, validación de cumpleaños, deduplicación) y `app/schemas.py`.
+- **`/privacidad`**: borrador de política de privacidad.
+- **Tests**: 96 en verde. Bruno verificó en su teléfono el pase en vivo y los casos del registro.
+
+### Decisiones (y por qué)
+- **Registro duplicado (decisión C)**: si el teléfono o correo ya existe, solo el navegador que tiene la
+  cookie `pase_{slug}` con ese serial ve el pase; otro dispositivo ve "Ya estás inscrito, pide ayuda en el local".
+  Evita que alguien que conozca un número ajeno vea y canjee esa tarjeta. Desvía la spec ("devolverle su pase
+  existente") a propósito. Abrir `/p/{serial}` también guarda la cookie, para recuperar el pase en un teléfono nuevo
+  (el panel del cajero deberá ofrecer mostrar el pase como QR para esto).
+- **Cookie**: `HttpOnly`, `SameSite=Lax`, `Secure` en producción, `path=/n/{slug}`, 2 años; comparación con
+  `secrets.compare_digest`.
+- **Celular** se guarda como `+569XXXXXXXX` sin importar cómo se escriba, para que el UNIQUE detecte duplicados.
+- **Polling en vez de WebSockets**: más simple, funciona detrás de cualquier proxy; 4 s es imperceptible en una demo.
+- **QR generado en el servidor con `segno`** y no con JS por CDN: no depende del wifi del lugar del pitch y se testea.
+- **Fuentes del sistema**, sin Google Fonts: la página no depende de servicios externos.
+- **Diseño básico a propósito**: primero que todo el flujo funcione; el diseño elaborado es una etapa posterior.
+- **`SesionBD = Annotated[Session, Depends(get_db)]`** en `app/db.py`: estilo actual de FastAPI (y evita B008).
+- **Dependencias nuevas**: `jinja2`, `python-multipart` (FastAPI la exige para formularios), `segno`.
+
+### Pendientes y dudas para Bruno
+- **Revisión legal de `/privacidad`** antes de operar con clientes reales (sección 14). Hoy indica "solicítalo
+  en el local" para los derechos de eliminación; falta definir si se agrega un correo de contacto.
+- El formulario público no tiene protección CSRF ni rate limiting (no hay sesión que robar; rate limiting es Fase 6).
+
+### Notas
+- En Windows, `uvicorn --reload` puede colgarse al recargar si hay páginas con polling abiertas:
+  usar `--timeout-graceful-shutdown 2` (ver README).
