@@ -1,0 +1,243 @@
+/* ===== Base ===== */
+:root {
+  --bg: #f4f4f5;
+  --superficie: #ffffff;
+  --texto: #18181b;
+  --texto-suave: #52525b;
+  --borde: #d4d4d8;
+  --primario: #18181b;
+  --primario-texto: #ffffff;
+  --error: #b91c1c;
+  --error-fondo: #fef2f2;
+  --radio: 14px;
+  --sombra: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--texto);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.contenedor {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 6px; }
+.subtitulo { color: var(--texto-suave); margin: 0 0 20px; }
+.nota { color: var(--texto-suave); font-size: 0.85rem; text-align: center; margin-top: 16px; }
+a { color: inherit; }
+
+/* ===== Tarjeta de sellos ===== */
+.tarjeta {
+  --fondo: #1f2937;
+  --tinta: #ffffff;
+  --etiqueta: #d1d5db;
+  position: relative;
+  overflow: hidden;
+  background: var(--fondo);
+  color: var(--tinta);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: var(--sombra);
+}
+
+/* Brillo sutil, para que se lea como una tarjeta física. */
+.tarjeta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), transparent 45%);
+  pointer-events: none;
+}
+
+.tarjeta__cabecera { display: flex; align-items: center; gap: 12px; }
+.tarjeta__logo { height: 40px; max-width: 140px; object-fit: contain; }
+.tarjeta__iniciales {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--etiqueta);
+  color: var(--fondo);
+  font-weight: 800;
+}
+.tarjeta__negocio { font-weight: 700; font-size: 1.05rem; }
+
+.etiqueta {
+  color: var(--etiqueta);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tarjeta__conteo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+.tarjeta__numero {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tarjeta__cliente { text-align: right; font-weight: 600; }
+
+.sellos {
+  display: grid;
+  grid-template-columns: repeat(var(--columnas, 5), 1fr);
+  gap: 10px;
+  list-style: none;
+  margin: 18px 0;
+  padding: 0;
+}
+.sello {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--etiqueta) 55%, transparent);
+}
+.sello svg {
+  width: 58%;
+  fill: none;
+  stroke: var(--fondo);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.sello--lleno { background: var(--etiqueta); border: 2px solid var(--etiqueta); }
+.sello--lleno svg { opacity: 1; }
+.sello--nuevo { animation: sello-nuevo 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+
+@keyframes sello-nuevo {
+  0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+  60% { transform: scale(1.2) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.aviso-premio {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--etiqueta);
+  color: var(--fondo);
+  font-weight: 800;
+  text-align: center;
+  animation: latido 1.8s ease-in-out infinite;
+}
+@keyframes latido {
+  50% { transform: scale(1.03); }
+}
+
+.tarjeta__premio {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--tinta) 18%, transparent);
+  font-weight: 600;
+}
+.tarjeta__premio > span:last-child { text-align: right; }
+
+.tarjeta__qr {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.tarjeta__qr svg { width: min(200px, 60vw); height: auto; }
+.tarjeta__qr code { color: #71717a; font-size: 0.8rem; letter-spacing: 0.1em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sello--nuevo, .aviso-premio { animation: none; }
+}
+
+/* ===== Formularios ===== */
+.panel {
+  margin-top: 20px;
+  padding: 20px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.campo { display: grid; gap: 6px; margin-bottom: 14px; }
+.campo label, .campo legend { font-weight: 600; font-size: 0.95rem; }
+.campo .ayuda { color: var(--texto-suave); font-size: 0.8rem; font-weight: 400; }
+fieldset.campo { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+
+input, select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px; /* evita el zoom automático de iOS al enfocar */
+}
+input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 1px; }
+
+.fila { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr; gap: 8px; }
+
+.consentimiento {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 6px 0 18px;
+  font-size: 0.9rem;
+}
+.consentimiento input { width: 22px; min-height: 22px; height: 22px; margin-top: 1px; flex: none; }
+
+.boton {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primario);
+  color: var(--primario-texto);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.boton:active { transform: translateY(1px); }
+.boton--secundario { background: transparent; color: var(--texto); border: 1px solid var(--borde); }
+
+.errores {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--error-fondo);
+  color: var(--error);
+  font-size: 0.9rem;
+}
+.errores ul { margin: 0; padding-left: 18px; }
+
+/* ===== Páginas de texto ===== */
+.texto-legal h2 { font-size: 1.05rem; margin-top: 22px; }
+.texto-legal p, .texto-legal li { color: var(--texto-suave); }

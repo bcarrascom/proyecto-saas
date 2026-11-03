@@ -1,0 +1,54 @@
+{#
+  Tarjeta de sellos. Se usa en la vista previa de la landing y en el pase web.
+  Los colores del negocio entran como variables CSS (--fondo, --tinta, --etiqueta).
+#}
+{% macro tarjeta(negocio, sellos, nombre=None, qr=None, serial=None) %}
+{% set total = negocio.sellos_para_premio %}
+{% set logo = logo_url(negocio) %}
+<article class="tarjeta"
+         style="--fondo: {{ negocio.color_fondo }}; --tinta: {{ negocio.color_texto }}; --etiqueta: {{ negocio.color_etiqueta }}; --columnas: {{ columnas_sellos(total) }}">
+  <header class="tarjeta__cabecera">
+    {% if logo %}
+      <img class="tarjeta__logo" src="{{ logo }}" alt="{{ negocio.nombre }}">
+    {% else %}
+      <span class="tarjeta__iniciales" aria-hidden="true">{{ iniciales(negocio.nombre) }}</span>
+    {% endif %}
+    <span class="tarjeta__negocio">{{ negocio.nombre }}</span>
+  </header>
+
+  <div class="tarjeta__conteo">
+    <div>
+      <div class="etiqueta">Sellos</div>
+      <div class="tarjeta__numero" data-texto-sellos>{{ sellos }}/{{ total }}</div>
+    </div>
+    {% if nombre %}
+      <div class="tarjeta__cliente">
+        <div class="etiqueta">Cliente</div>
+        <div>{{ nombre }}</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <ol class="sellos" data-sellos aria-label="{{ sellos }} de {{ total }} sellos">
+    {% for i in range(total) %}
+      <li class="sello{% if i < sellos %} sello--lleno{% endif %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </li>
+    {% endfor %}
+  </ol>
+
+  <p class="aviso-premio" data-aviso-premio {% if sellos < total %}hidden{% endif %}>¡Premio disponible!</p>
+
+  <footer class="tarjeta__premio">
+    <span class="etiqueta">Premio</span>
+    <span>{{ negocio.descripcion_premio }}</span>
+  </footer>
+
+  {% if qr %}
+    <div class="tarjeta__qr">
+      {{ qr }}
+      <code>{{ serial[:8] }}</code>
+    </div>
+  {% endif %}
+</article>
+{% endmacro %}
