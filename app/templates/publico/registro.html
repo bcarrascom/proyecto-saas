@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "publico/_tarjeta.html" import tarjeta %}
+
+{% block titulo %}{{ negocio.nombre }} · Tarjeta de fidelidad{% endblock %}
+{% block color_tema %}{{ negocio.color_fondo }}{% endblock %}
+
+{% block contenido %}
+<h1>Tarjeta de fidelidad de {{ negocio.nombre }}</h1>
+<p class="subtitulo">
+  Junta {{ negocio.sellos_para_premio }} sellos y llévate: <strong>{{ negocio.descripcion_premio }}</strong>.
+  Sin descargar apps.
+</p>
+
+{{ tarjeta(negocio, 0) }}
+
+{% if mi_pase %}
+  <section class="panel">
+    <h2>Ya tienes tu tarjeta</h2>
+    <p class="subtitulo">Llevas {{ mi_pase.sellos_actuales }} de {{ negocio.sellos_para_premio }} sellos.</p>
+    <a class="boton" href="/p/{{ mi_pase.serial }}">Ver mi tarjeta</a>
+    <p class="nota"><a href="?nuevo=1">Registrar a otra persona</a></p>
+  </section>
+{% else %}
+  <form class="panel" method="post" action="/n/{{ negocio.slug }}" novalidate>
+    {% if errores %}
+      <div class="errores" role="alert">
+        <ul>{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" name="nombre" autocomplete="name" required maxlength="80"
+             value="{{ valores.nombre or '' }}">
+    </div>
+
+    <div class="campo">
+      <label for="telefono">Celular</label>
+      <input id="telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel"
+             placeholder="9 1234 5678" value="{{ valores.telefono or '' }}">
+    </div>
+
+    <div class="campo">
+      <label for="email">Correo <span class="ayuda">(si no quieres dar tu celular)</span></label>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email"
+             value="{{ valores.email or '' }}">
+    </div>
+
+    <fieldset class="campo">
+      <legend>Cumpleaños <span class="ayuda">(opcional, para un regalo)</span></legend>
+      <div class="fila">
+        <select name="cumple_dia" aria-label="Día">
+          <option value="">Día</option>
+          {% for d in range(1, 32) %}
+            <option value="{{ d }}" {% if valores.cumple_dia == d|string %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+        <select name="cumple_mes" aria-label="Mes">
+          <option value="">Mes</option>
+          {% for m in meses %}
+            <option value="{{ loop.index }}" {% if valores.cumple_mes == loop.index|string %}selected{% endif %}>{{ m|capitalize }}</option>
+          {% endfor %}
+        </select>
+        <input name="cumple_anio" inputmode="numeric" maxlength="4" placeholder="Año"
+               aria-label="Año (opcional)" value="{{ valores.cumple_anio or '' }}">
+      </div>
+    </fieldset>
+
+    <label class="consentimiento">
+      <input type="checkbox" name="consentimiento" value="si" {% if valores.consentimiento == 'si' %}checked{% endif %}>
+      <span>Acepto que {{ negocio.nombre }} guarde mis datos para su programa de fidelidad,
+        según la <a href="/privacidad" target="_blank">política de privacidad</a>.</span>
+    </label>
+
+    <button class="boton" type="submit">Obtener mi tarjeta</button>
+  </form>
+{% endif %}
+{% endblock %}
