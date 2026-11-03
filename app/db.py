@@ -1,5 +1,7 @@
 from collections.abc import Iterator
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -28,3 +30,7 @@ def get_db() -> Iterator[Session]:
     """Dependencia de FastAPI: una sesión por request."""
     with SessionLocal() as db:
         yield db
+
+
+# Uso en routers: `def vista(db: SesionBD): ...`
+SesionBD = Annotated[Session, Depends(get_db)]

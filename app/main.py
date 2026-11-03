@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.plantillas import DIR_ASSETS_NEGOCIOS, DIR_STATIC
-from app.routers import salud
+from app.routers import publico, salud
 
 app = FastAPI(title="Fidelización")
 app.mount("/static", StaticFiles(directory=DIR_STATIC), name="static")
@@ -13,3 +13,4 @@ app.mount(
     name="assets_negocios",
 )
 app.include_router(salud.router)
+app.include_router(publico.router)
