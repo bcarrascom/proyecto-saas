@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
+from app.auth import token_csrf
 from app.models import Negocio
 
 DIR_APP = Path(__file__).resolve().parent
@@ -33,5 +34,5 @@ def columnas_sellos(total: int) -> int:
 
 
 templates.env.globals.update(
-    logo_url=logo_url, iniciales=iniciales, columnas_sellos=columnas_sellos
+    logo_url=logo_url, iniciales=iniciales, columnas_sellos=columnas_sellos, csrf=token_csrf
 )

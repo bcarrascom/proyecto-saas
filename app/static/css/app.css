@@ -238,6 +238,29 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 }
 .errores ul { margin: 0; padding-left: 18px; }
 
+/* ===== Panel del negocio ===== */
+.barra-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.barra-panel__negocio { font-weight: 800; }
+.barra-panel__usuario { color: var(--texto-suave); font-size: 0.85rem; }
+
+.boton-chico {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ===== Páginas de texto ===== */
 .texto-legal h2 { font-size: 1.05rem; margin-top: 22px; }
 .texto-legal p, .texto-legal li { color: var(--texto-suave); }

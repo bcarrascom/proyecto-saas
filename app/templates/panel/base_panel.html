@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{# Base de las pantallas del panel con sesión iniciada: barra con el negocio y "Salir". #}
+
+{% block titulo %}Panel · {{ negocio.nombre }}{% endblock %}
+
+{% block contenido %}
+<header class="barra-panel">
+  <div>
+    <div class="barra-panel__negocio">{{ negocio.nombre }}</div>
+    <div class="barra-panel__usuario">{{ usuario.nombre }}</div>
+  </div>
+  <form method="post" action="/panel/salir">
+    <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+    <button class="boton-chico" type="submit">Salir</button>
+  </form>
+</header>
+{% block panel %}{% endblock %}
+{% endblock %}
