@@ -1,0 +1,61 @@
+{% extends "panel/base_panel.html" %}
+{% from "publico/_tarjeta.html" import tarjeta %}
+
+{% block panel %}
+{% if aviso %}
+  <div class="aviso aviso--{{ aviso.tipo }}" role="{{ 'status' if aviso.tipo == 'ok' else 'alert' }}">
+    <div class="aviso__titulo">{% if aviso.tipo == 'ok' %}✓ {% endif %}{{ aviso.titulo }}</div>
+    {% if aviso.detalle %}<div>{{ aviso.detalle }}</div>{% endif %}
+  </div>
+{% endif %}
+
+<section class="ficha">
+  <h1 class="ficha__nombre">{{ cliente.nombre }}</h1>
+  <p class="ficha__datos">
+    {{ ocultar_telefono(cliente.telefono) or ocultar_email(cliente.email) }}
+    · Última visita: {{ hace(ultima_visita) }}
+    {% if cliente.premios_canjeados %}· Premios canjeados: {{ cliente.premios_canjeados }}{% endif %}
+  </p>
+
+  {{ tarjeta(negocio, cliente.sellos_actuales) }}
+
+  <div class="acciones">
+    {% if lleno %}
+      <form method="post" action="/panel/cliente/{{ cliente.serial }}/canje"
+            data-confirmar="¿Canjear el premio ({{ negocio.descripcion_premio }})?">
+        <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+        <button class="boton boton--grande boton--premio" type="submit">Canjear premio</button>
+      </form>
+      <p class="nota">La tarjeta está completa: no se pueden sumar más sellos hasta canjear.</p>
+    {% elif cooldown %}
+      <div class="aviso aviso--alerta">
+        <div class="aviso__titulo">Ya recibió un sello hace poco</div>
+        <div>Faltan {{ cooldown }} min para el siguiente. Fuerza el sello solo si es una visita real.</div>
+      </div>
+      <form method="post" action="/panel/cliente/{{ cliente.serial }}/sello"
+            data-confirmar="¿Forzar el sello? Quedará registrado como sello forzado.">
+        <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+        <input type="hidden" name="forzar" value="si">
+        <button class="boton boton--grande boton--secundario" type="submit">Forzar sello</button>
+      </form>
+    {% else %}
+      <form method="post" action="/panel/cliente/{{ cliente.serial }}/sello">
+        <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+        <button class="boton boton--grande" type="submit">+1 sello</button>
+      </form>
+    {% endif %}
+
+    <a class="boton boton--secundario" href="/panel">Escanear otro</a>
+  </div>
+
+  <details class="qr-pase">
+    <summary>Mostrar QR del pase</summary>
+    <p class="nota">Que el cliente lo escanee con la cámara de su teléfono para abrir su tarjeta.</p>
+    <div class="qr-pase__codigo" data-qr-pase>{{ qr_pase }}</div>
+  </details>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/panel.js" defer></script>
+{% endblock %}

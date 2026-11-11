@@ -2,10 +2,8 @@
 
 import secrets
 
-import segno
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from markupsafe import Markup
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import SesionBD
 from app.models import Cliente, Negocio
-from app.plantillas import templates
+from app.plantillas import qr_svg, templates
 from app.schemas import RegistroCliente, mensajes_de_error
 from app.services.clientes import registrar_cliente
 from app.services.sellos import premio_disponible, texto_sellos
@@ -42,12 +40,6 @@ def _cliente_por_serial(db: Session, serial: str) -> Cliente | None:
 
 def _no_encontrado(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "publico/no_encontrado.html", status_code=404)
-
-
-def _qr_svg(serial: str) -> Markup:
-    # Solo el serial va en el QR: nunca datos personales (sección 5).
-    svg = segno.make(serial, error="m").svg_inline(scale=1, border=2, omitsize=True)
-    return Markup(svg)
 
 
 def _nombre_cookie(negocio: Negocio) -> str:
@@ -165,7 +157,8 @@ def pase(request: Request, serial: str, db: SesionBD):
         {
             "cliente": cliente,
             "negocio": cliente.negocio,
-            "qr": _qr_svg(cliente.serial),
+            # Solo el serial va en el QR: nunca datos personales (sección 5).
+            "qr": qr_svg(cliente.serial),
             "version": cliente.pase_actualizado_en.isoformat(),
         },
         headers=SIN_CACHE,

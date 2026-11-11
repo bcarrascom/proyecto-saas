@@ -166,3 +166,8 @@ async def verificar_csrf(request: Request) -> None:
 
 
 CsrfValido = Depends(verificar_csrf)
+
+# Para los POST que requieren sesión: primero la sesión y después el CSRF. Así, si la sesión
+# venció (ej. el corte del lunes con la pestaña abierta), el cajero va al login y no ve un 403.
+# FastAPI cachea usuario_actual por request: el parámetro `usuario: UsuarioActual` lo reutiliza.
+SesionYCsrf = [Depends(usuario_actual), CsrfValido]

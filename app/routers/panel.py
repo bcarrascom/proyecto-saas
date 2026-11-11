@@ -1,20 +1,26 @@
-"""Panel del negocio (cajero): login y pantalla principal."""
+"""Panel del negocio (cajero): login, pantalla principal y ficha del cliente."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.auth import (
     CsrfValido,
+    SesionYCsrf,
     UsuarioActual,
     autenticar,
     cerrar_sesion,
     iniciar_sesion,
     usuario_en_sesion,
 )
+from app.config import settings
 from app.db import SesionBD
-from app.plantillas import templates
+from app.models import Cliente, UsuarioNegocio
+from app.plantillas import qr_svg, templates
+from app.services import sellos
 
 router = APIRouter(prefix="/panel")
 
@@ -70,3 +76,114 @@ def inicio(request: Request, usuario: UsuarioActual):
         {"usuario": usuario, "negocio": usuario.negocio},
         headers=SIN_CACHE,
     )
+
+
+# --- ficha del cliente ---
+
+# Mensaje que sobrevive a la redirección después de un POST (patrón POST → redirect → GET).
+SESION_AVISO = "aviso"
+
+
+def _cliente_del_negocio(db: Session, usuario: UsuarioNegocio, serial: str) -> Cliente | None:
+    # Filtrar por negocio aquí: un QR de otro local da "no encontrado", sin revelar que existe.
+    return db.scalar(
+        select(Cliente).where(Cliente.serial == serial, Cliente.negocio_id == usuario.negocio_id)
+    )
+
+
+def _no_encontrado(request: Request, usuario: UsuarioNegocio) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "panel/no_encontrado.html",
+        {"usuario": usuario, "negocio": usuario.negocio},
+        status_code=404,
+        headers=SIN_CACHE,
+    )
+
+
+def _avisar(request: Request, cliente: Cliente, tipo: str, titulo: str, detalle: str = "") -> None:
+    request.session[SESION_AVISO] = {
+        "serial": cliente.serial,
+        "tipo": tipo,  # "ok" | "error"
+        "titulo": titulo,
+        "detalle": detalle,
+    }
+
+
+def _a_ficha(cliente: Cliente) -> RedirectResponse:
+    return RedirectResponse(f"/panel/cliente/{cliente.serial}", status_code=303)
+
+
+@router.get("/cliente/{serial}", response_class=HTMLResponse)
+def ficha(request: Request, serial: str, db: SesionBD, usuario: UsuarioActual):
+    cliente = _cliente_del_negocio(db, usuario, serial)
+    if cliente is None:
+        return _no_encontrado(request, usuario)
+
+    aviso = request.session.pop(SESION_AVISO, None)
+    if aviso and aviso.get("serial") != cliente.serial:
+        aviso = None  # era de otro cliente: no mostrarlo aquí
+
+    return templates.TemplateResponse(
+        request,
+        "panel/cliente.html",
+        {
+            "usuario": usuario,
+            "negocio": usuario.negocio,
+            "cliente": cliente,
+            "aviso": aviso,
+            "lleno": sellos.premio_disponible(cliente),
+            "cooldown": sellos.minutos_de_cooldown(db, cliente),
+            "ultima_visita": sellos.ultima_visita(db, cliente),
+            # Para recuperar el pase en un teléfono nuevo (ver decisión C en PROGRESO.md).
+            "qr_pase": qr_svg(f"{settings.base_url}/p/{cliente.serial}"),
+        },
+        headers=SIN_CACHE,
+    )
+
+
+@router.post("/cliente/{serial}/sello", dependencies=SesionYCsrf)
+def sumar_sello(
+    request: Request,
+    serial: str,
+    db: SesionBD,
+    usuario: UsuarioActual,
+    forzar: Annotated[str, Form()] = "",
+):
+    cliente = _cliente_del_negocio(db, usuario, serial)
+    if cliente is None:
+        return _no_encontrado(request, usuario)
+    try:
+        transaccion = sellos.sumar_sello(db, cliente.id, usuario, forzar=forzar == "si")
+    except sellos.ErrorSellos as e:
+        _avisar(request, cliente, "error", "No se sumó el sello", str(e))
+        return _a_ficha(cliente)
+
+    titulo = "Sello forzado" if transaccion.tipo == "ajuste" else "Sello sumado"
+    if sellos.premio_disponible(cliente):
+        detalle = "¡Completó la tarjeta! Ya puede canjear su premio."
+    else:
+        detalle = f"Ahora tiene {sellos.texto_sellos(cliente)} sellos."
+    _avisar(request, cliente, "ok", titulo, detalle)
+    return _a_ficha(cliente)
+
+
+@router.post("/cliente/{serial}/canje", dependencies=SesionYCsrf)
+def canjear(request: Request, serial: str, db: SesionBD, usuario: UsuarioActual):
+    cliente = _cliente_del_negocio(db, usuario, serial)
+    if cliente is None:
+        return _no_encontrado(request, usuario)
+    try:
+        sellos.canjear(db, cliente.id, usuario)
+    except sellos.ErrorSellos as e:
+        _avisar(request, cliente, "error", "No se canjeó", str(e))
+        return _a_ficha(cliente)
+
+    _avisar(
+        request,
+        cliente,
+        "ok",
+        "Premio canjeado",
+        f"Entrégale: {usuario.negocio.descripcion_premio}",
+    )
+    return _a_ficha(cliente)

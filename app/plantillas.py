@@ -1,10 +1,13 @@
 """Configuración de Jinja2 y helpers disponibles en todas las plantillas."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 
+import segno
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
-from app.auth import token_csrf
+from app.auth import ZONA_CHILE, token_csrf
 from app.models import Negocio
 
 DIR_APP = Path(__file__).resolve().parent
@@ -12,6 +15,8 @@ DIR_STATIC = DIR_APP / "static"
 DIR_ASSETS_NEGOCIOS = DIR_APP.parent / "assets" / "negocios"
 
 templates = Jinja2Templates(directory=DIR_APP / "templates")
+
+MESES_CORTOS = "ene feb mar abr may jun jul ago sep oct nov dic".split()
 
 
 def logo_url(negocio: Negocio) -> str | None:
@@ -33,6 +38,54 @@ def columnas_sellos(total: int) -> int:
     return min((total + 1) // 2, 6)
 
 
+def qr_svg(texto: str) -> Markup:
+    """QR como SVG inline, generado en el servidor (no depende de JS ni de un CDN)."""
+    svg = segno.make(texto, error="m").svg_inline(scale=1, border=2, omitsize=True)
+    return Markup(svg)
+
+
+def ocultar_telefono(telefono: str | None) -> str | None:
+    """'+56912345678' → '+56 9 •••• 5678': el cajero confirma el número sin verlo completo."""
+    if not telefono:
+        return None
+    return f"{telefono[:3]} {telefono[3]} •••• {telefono[-4:]}"
+
+
+def ocultar_email(email: str | None) -> str | None:
+    """'camila@gmail.com' → 'c•••@gmail.com'."""
+    if not email or "@" not in email:
+        return None
+    usuario, dominio = email.split("@", 1)
+    return f"{usuario[0]}•••@{dominio}"
+
+
+def hace(fecha: datetime | None, ahora: datetime | None = None) -> str:
+    """Tiempo transcurrido en lenguaje simple: 'hace 5 min', 'ayer', '3 nov'."""
+    if fecha is None:
+        return "nunca"
+    ahora = ahora or datetime.now(UTC)
+    minutos = int((ahora - fecha).total_seconds() // 60)
+    if minutos < 1:
+        return "recién"
+    if minutos < 60:
+        return f"hace {minutos} min"
+    if minutos < 24 * 60:
+        return f"hace {minutos // 60} h"
+    dias = (ahora.astimezone(ZONA_CHILE).date() - fecha.astimezone(ZONA_CHILE).date()).days
+    if dias == 1:
+        return "ayer"
+    if dias < 7:
+        return f"hace {dias} días"
+    local = fecha.astimezone(ZONA_CHILE)
+    return f"{local.day} {MESES_CORTOS[local.month - 1]}"
+
+
 templates.env.globals.update(
-    logo_url=logo_url, iniciales=iniciales, columnas_sellos=columnas_sellos, csrf=token_csrf
+    logo_url=logo_url,
+    iniciales=iniciales,
+    columnas_sellos=columnas_sellos,
+    csrf=token_csrf,
+    ocultar_telefono=ocultar_telefono,
+    ocultar_email=ocultar_email,
+    hace=hace,
 )
