@@ -1,8 +1,10 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.main import app
 from app.models import Cliente, Negocio, Transaccion
 from app.plantillas import hace, ocultar_email, ocultar_telefono
 
@@ -261,3 +263,82 @@ def test_hace(hace_cuanto, texto):
     ahora = T0  # 2 nov 2026, 12:00 en Chile
     assert hace(ahora - hace_cuanto, ahora) == texto
     assert hace(None) == "nunca"
+
+
+# --- inicio: escáner y búsqueda ---
+
+
+def test_inicio_carga_el_escaner_local(con_sesion):
+    html = con_sesion.get("/panel").text
+    assert "Escanear tarjeta" in html
+    # La librería se sirve desde nuestro servidor, no desde un CDN.
+    src = "/static/vendor/html5-qrcode-2.3.8/html5-qrcode.min.js"
+    assert src in html
+    assert "cdn" not in html.lower()
+    r = con_sesion.get(src)
+    assert r.status_code == 200
+    assert "Html5Qrcode" in r.text
+
+
+@pytest.fixture
+def buscar(con_sesion, csrf):
+    token = csrf(con_sesion, "/panel")
+
+    def _buscar(texto: str, seguir: bool = False):
+        return con_sesion.post(
+            "/panel/buscar", data={"csrf": token, "busqueda": texto}, follow_redirects=seguir
+        )
+
+    return _buscar
+
+
+@pytest.mark.parametrize("texto", ["9 1234 5678", "+56 9 1234-5678", "912345678", " 56912345678 "])
+def test_buscar_por_celular_en_cualquier_formato(cliente, buscar, texto):
+    r = buscar(texto)
+    assert r.status_code == 303
+    # Va a la ficha por serial: el teléfono nunca queda en una URL.
+    assert r.headers["location"] == f"/panel/cliente/{cliente.serial}"
+
+
+def test_buscar_por_correo(db, local, buscar):
+    c = Cliente(negocio_id=local.id, nombre="Ana", email="ana@correo.cl", consentimiento_en=T0)
+    db.add(c)
+    db.commit()
+    r = buscar("  Ana@Correo.CL ")
+    assert r.headers["location"] == f"/panel/cliente/{c.serial}"
+
+
+@pytest.mark.parametrize(
+    ("texto", "mensaje"),
+    [
+        ("9 8765 4321", "No hay ningún cliente con ese celular."),
+        ("nadie@correo.cl", "No hay ningún cliente con ese correo."),
+        # Coincidencia exacta: fragmentos o nombres no listan clientes.
+        ("5678", "Escribe un celular"),
+        ("Camila", "Escribe un celular"),
+        ("", "Escribe un celular"),
+    ],
+)
+def test_buscar_sin_resultado(cliente, buscar, texto, mensaje):
+    r = buscar(texto)
+    assert r.status_code == 200
+    assert mensaje in r.text
+    assert "Camila Rojas" not in r.text
+
+
+def test_buscar_no_encuentra_clientes_de_otro_negocio(cliente_ajeno, buscar):
+    r = buscar("ajeno@correo.cl")
+    assert r.status_code == 200
+    assert "No hay ningún cliente con ese correo." in r.text
+
+
+def test_buscar_exige_sesion_y_csrf(con_sesion, cliente):
+    anonimo = TestClient(app)
+    r = anonimo.post("/panel/buscar", data={"busqueda": "912345678"}, follow_redirects=False)
+    assert r.headers["location"] == "/panel/login"
+    r = con_sesion.post("/panel/buscar", data={"busqueda": "912345678"}, follow_redirects=False)
+    assert r.status_code == 403
+
+
+def test_escanear_otro_abre_la_camara(con_sesion, cliente):
+    assert 'href="/panel#escanear"' in con_sesion.get(f"/panel/cliente/{cliente.serial}").text

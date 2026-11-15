@@ -282,6 +282,23 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 .boton--premio { background: #15803d; }
 .boton:disabled { opacity: 0.5; cursor: default; }
 
+.escaner { margin-top: 16px; }
+.boton--escanear { min-height: 120px; font-size: 1.6rem; }
+.escaner__visor { display: grid; gap: 12px; }
+.escaner__video {
+  overflow: hidden;
+  border-radius: var(--radio);
+  background: #000000;
+  min-height: 240px;
+}
+.escaner__video video { display: block; width: 100%; height: auto; }
+.escaner__estado {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 .qr-pase { margin-top: 24px; }
 .qr-pase summary {
   min-height: 48px;

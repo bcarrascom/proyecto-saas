@@ -1,4 +1,4 @@
-"""Panel del negocio (cajero): login, pantalla principal y ficha del cliente."""
+"""Panel del negocio (cajero): login, escáner/búsqueda y ficha del cliente."""
 
 from typing import Annotated
 
@@ -21,6 +21,7 @@ from app.db import SesionBD
 from app.models import Cliente, UsuarioNegocio
 from app.plantillas import qr_svg, templates
 from app.services import sellos
+from app.services.clientes import buscar_existente, normalizar_email, normalizar_telefono
 
 router = APIRouter(prefix="/panel")
 
@@ -68,14 +69,59 @@ def salir(request: Request):
     return RedirectResponse("/panel/login", status_code=303)
 
 
-@router.get("", response_class=HTMLResponse)
-def inicio(request: Request, usuario: UsuarioActual):
+def _inicio(
+    request: Request, usuario: UsuarioNegocio, *, busqueda: str = "", error: str | None = None
+) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "panel/inicio.html",
-        {"usuario": usuario, "negocio": usuario.negocio},
+        {"usuario": usuario, "negocio": usuario.negocio, "busqueda": busqueda, "error": error},
         headers=SIN_CACHE,
     )
+
+
+@router.get("", response_class=HTMLResponse)
+def inicio(request: Request, usuario: UsuarioActual):
+    return _inicio(request, usuario)
+
+
+# POST y no GET: el teléfono o correo no debe quedar en la URL (historial, logs del servidor).
+@router.post("/buscar", response_class=HTMLResponse, dependencies=SesionYCsrf)
+def buscar(
+    request: Request,
+    db: SesionBD,
+    usuario: UsuarioActual,
+    busqueda: Annotated[str, Form()] = "",
+):
+    """Busca por celular o correo exacto (normalizado igual que en el registro).
+
+    Coincidencia exacta a propósito: el cajero no puede listar clientes por fragmentos.
+    Como ambos son únicos por negocio, hay a lo más un resultado y se va directo a su ficha.
+    """
+    texto = busqueda.strip()
+    try:
+        if "@" in texto:
+            telefono, email = None, normalizar_email(texto)
+        else:
+            telefono, email = normalizar_telefono(texto), None
+    except ValueError:
+        return _inicio(
+            request,
+            usuario,
+            busqueda=texto,
+            error="Escribe un celular (ej. 9 1234 5678) o un correo completo.",
+        )
+
+    cliente = buscar_existente(db, usuario.negocio_id, telefono, email)
+    if cliente is None:
+        dato = "ese correo" if email else "ese celular"
+        return _inicio(
+            request,
+            usuario,
+            busqueda=texto,
+            error=f"No hay ningún cliente con {dato}. Puede inscribirse con el QR del local.",
+        )
+    return _a_ficha(cliente)
 
 
 # --- ficha del cliente ---
