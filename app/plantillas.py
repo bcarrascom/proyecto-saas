@@ -7,7 +7,8 @@ import segno
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from app.auth import ZONA_CHILE, token_csrf
+from app.auth import token_csrf
+from app.config import ZONA_CHILE
 from app.models import Negocio
 
 DIR_APP = Path(__file__).resolve().parent

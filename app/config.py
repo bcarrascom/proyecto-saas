@@ -1,8 +1,14 @@
+from zoneinfo import ZoneInfo
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Solo para desarrollo local: en producción la app no arranca sin una SECRET_KEY real.
 CLAVE_DESARROLLO = "solo-desarrollo-no-usar-en-produccion"
+
+# Hora de los locales (Chile). Todo lo que sea "hoy", "este mes" o "por día" se calcula en esta
+# zona, nunca con un offset fijo: Chile cambia de hora dos veces al año.
+ZONA_CHILE = ZoneInfo("America/Santiago")
 
 
 class Settings(BaseSettings):
