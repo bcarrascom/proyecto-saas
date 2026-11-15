@@ -1,7 +1,7 @@
 # PROGRESO
 
-## Estado: Fase 2 en curso — parte 1/3 terminada (rama `feature/registro-pase-web`).
-Siguiente: parte 2/3, panel del cajero (`feature/panel-cajero`).
+## Estado: Fase 2 en curso — partes 1/3 y 2/3 terminadas (rama `feature/panel-cajero`).
+Siguiente: parte 3/3, panel del dueño con métricas (`feature/panel-dueno`).
 
 ---
 
@@ -85,11 +85,50 @@ Dividida en 3 branches: registro y pase web → panel del cajero → panel del d
 - **`SesionBD = Annotated[Session, Depends(get_db)]`** en `app/db.py`: estilo actual de FastAPI (y evita B008).
 - **Dependencias nuevas**: `jinja2`, `python-multipart` (FastAPI la exige para formularios), `segno`.
 
+### Parte 2/3 — Panel del cajero ✅
+- **Login** `/panel/login` (`app/auth.py`): sesión en cookie firmada (`SessionMiddleware`, `HttpOnly`,
+  `SameSite=Lax`, `Secure` en producción). Solo guarda id de usuario, hora del login y token CSRF.
+- **Vencimiento**: todos los lunes a las 04:00 hora de Chile (`proximo_corte`), con tope de 7 días en la cookie.
+  En cada request se revisa que el usuario y su negocio sigan activos.
+- **CSRF** en todos los POST del panel (campo oculto, `compare_digest`). `SesionYCsrf` valida la sesión antes
+  que el CSRF: con la sesión vencida, el cajero va al login en vez de ver un 403.
+- **Ficha** `/panel/cliente/{serial}`: nombre, contacto enmascarado, última visita, tarjeta, "+1 sello",
+  "Forzar sello" (con cooldown, confirmación, queda como `ajuste`), "Canjear premio" (con tarjeta llena)
+  y "Mostrar QR del pase" (URL `/p/{serial}` para recuperar el pase en otro teléfono, decisión C).
+- **Escáner** (`static/js/escaner.js`): `html5-qrcode` 2.3.8 servida desde `static/vendor/`, cámara trasera,
+  acepta el serial o la URL del pase; "Escanear otro" abre la cámara sola (`/panel#escanear`).
+- **Búsqueda** `POST /panel/buscar`: celular o correo exacto, normalizado igual que en el registro.
+- **Tests**: 161 en verde. Bruno verificó el flujo completo con ngrok (22 pruebas manuales, teléfono + PC).
+
+### Decisiones de la parte 2 (y por qué)
+- **`html5-qrcode` servida por nosotros y no por CDN** (desvía la sección 3 del CLAUDE.md, aprobado por Bruno):
+  un punto de falla menos y versión fija. Descargada del registro de npm con el sha512 verificado; incluye su
+  `LICENSE` (Apache-2.0). La librería no publica versiones desde 2023.
+- **Corte de sesión los lunes 04:00** (pedido de Bruno: el cajero entra una vez por semana). A las 4 AM no hay
+  nadie atendiendo. Quien entra un domingo tiene que volver a entrar el lunes: es esperado.
+- **Búsqueda por POST y con coincidencia exacta**: con GET el teléfono quedaría en la URL, el historial y los
+  logs (sección 5). La coincidencia exacta impide listar clientes por fragmentos. Como teléfono y correo son
+  únicos por negocio, hay a lo más un resultado: se va directo a la ficha (no hay pantalla de resultados).
+- **POST → redirect → GET con aviso en la sesión**: recargar la ficha no repite el sello; el aviso se muestra
+  una vez y solo en la ficha del mismo cliente.
+- **Cooldown visible antes de intentar** (`sellos.minutos_de_cooldown`): la regla real sigue en `sumar_sello`.
+- **Login**: mensaje de error único (no revela si el correo existe) y verificación contra un hash falso cuando
+  el correo no existe (mismo tiempo de respuesta).
+- **`SECRET_KEY` obligatoria en producción** (mínimo 32 caracteres); en desarrollo se usa una clave fija.
+- **Dependencia nueva**: `itsdangerous` (la exige `SessionMiddleware`; mencionada en la sección 9).
+
 ### Pendientes y dudas para Bruno
 - **Revisión legal de `/privacidad`** antes de operar con clientes reales (sección 14). Hoy indica "solicítalo
   en el local" para los derechos de eliminación; falta definir si se agrega un correo de contacto.
 - El formulario público no tiene protección CSRF ni rate limiting (no hay sesión que robar; rate limiting es Fase 6).
+- **Rate limiting del login** del panel: hoy no hay límite de intentos. Va en la Fase 6 junto con el del registro.
+- La raíz `/` responde 404 y no hay `favicon.ico`: conviene que `/` redirija a algo útil antes de un pitch.
 
 ### Notas
 - En Windows, `uvicorn --reload` puede colgarse al recargar si hay páginas con polling abiertas:
   usar `--timeout-graceful-shutdown 2` (ver README).
+- **Fase 3**: `zoneinfo` necesita la base de zonas horarias (`America/Santiago`). En Windows viene con el
+  paquete `tzdata` (dependencia indirecta); verificar que la imagen Linux de Railway la tenga (o agregar `tzdata`).
+- En este Windows, `uv run <herramienta>` falla con "uv trampoline failed to canonicalize script path":
+  usar `uv run python -m <herramienta>` (el README ya usa esa forma).
+- ngrok: usar `ngrok http 127.0.0.1:8000` (con `8000` a secas intenta IPv6 y falla con `ERR_NGROK_8012`).

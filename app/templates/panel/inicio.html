@@ -1,0 +1,37 @@
+{% extends "panel/base_panel.html" %}
+
+{% block panel %}
+<section class="escaner" data-escaner>
+  <button class="boton boton--grande boton--escanear" type="button" data-escaner-abrir>
+    Escanear tarjeta
+  </button>
+
+  <div class="escaner__visor" data-escaner-visor hidden>
+    {# html5-qrcode inserta aquí el video de la cámara. #}
+    <div id="lector" class="escaner__video"></div>
+    <p class="escaner__estado" data-escaner-estado role="status">Apunta al QR de la tarjeta del cliente.</p>
+    <button class="boton boton--secundario" type="button" data-escaner-cerrar>Cancelar</button>
+  </div>
+
+  <div class="aviso aviso--error" data-escaner-error role="alert" hidden></div>
+</section>
+
+<form class="panel" method="post" action="/panel/buscar">
+  <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+  {% if error %}
+    <div class="errores" role="alert">{{ error }}</div>
+  {% endif %}
+  <div class="campo">
+    <label for="busqueda">¿Sin cámara? Busca por celular o correo</label>
+    <input id="busqueda" name="busqueda" value="{{ busqueda }}" required
+           autocomplete="off" autocapitalize="none" placeholder="9 1234 5678">
+  </div>
+  <button class="boton boton--secundario" type="submit">Buscar</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/html5-qrcode-2.3.8/html5-qrcode.min.js" defer></script>
+<script src="/static/js/escaner.js" defer></script>
+<script src="/static/js/panel.js" defer></script>
+{% endblock %}

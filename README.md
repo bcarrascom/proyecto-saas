@@ -8,25 +8,50 @@ Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/) y Docker.
 
 ```bash
 uv sync --python 3.12          # crea .venv e instala dependencias
-cp .env.example .env           # completar valores
+cp .env.example .env           # completar valores (ver abajo)
 docker compose up -d           # Postgres local
-uv run alembic upgrade head
-uv run python -m scripts.seed_demo   # datos de "Barbería Demo" (opcional)
-uv run uvicorn app.main:app --reload --timeout-graceful-shutdown 2
-uv run pytest
-uv run ruff check . && uv run ruff format --check .
+uv run python -m alembic upgrade head
+uv run python -m scripts.seed_demo --password <clave>   # "Barbería Demo" (opcional)
+uv run python -m uvicorn app.main:app --reload --timeout-graceful-shutdown 2
+uv run python -m pytest
+uv run python -m ruff check . && uv run python -m ruff format --check .
 ```
 
-### Ver la app desde el teléfono
-Con el teléfono en el mismo wifi que el PC, levantar el servidor escuchando en la red local:
+> Se usa `uv run python -m <herramienta>` en vez de `uv run <herramienta>`: en algunos Windows los
+> ejecutables de `.venv\Scripts` fallan con `uv trampoline failed to canonicalize script path`.
 
-```bash
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --timeout-graceful-shutdown 2
-```
+`--timeout-graceful-shutdown` evita que la recarga automática se cuelgue cuando hay pases abiertos
+consultando el servidor.
 
-y abrir `http://<IP-del-PC>:8000/n/barberia-demo` (la IP sale con `ipconfig`). En Windows, aceptar el aviso
-del firewall para redes privadas. `--timeout-graceful-shutdown` evita que la recarga automática se cuelgue
-cuando hay pases abiertos consultando el servidor.
+### Páginas
+| Ruta | Para quién |
+|---|---|
+| `/n/{slug}` | Cliente final: registro (se llega con el QR impreso en el local). Ej. `/n/barberia-demo` |
+| `/p/{serial}` | Cliente final: su pase web |
+| `/panel` | Cajero: login, escáner QR, búsqueda, sumar sello y canjear |
+| `/health` | Chequeo de salud |
+
+La raíz `/` todavía no tiene página (responde 404).
+
+Usuarios demo (creados por `seed_demo`): `barbero@barberia-demo.cl` (staff) y `dueno@barberia-demo.cl`
+(dueño), con la clave de `--password` (si se omite, la genera y la muestra al terminar).
+
+### Probar desde el teléfono (ngrok)
+La cámara del navegador **solo funciona con HTTPS**, así que el escáner del panel necesita ngrok
+(por wifi local con `http://<IP-del-PC>:8000` se ven las páginas, pero el escáner no abre la cámara).
+
+1. Instalar ngrok (`winget install ngrok.ngrok`) y configurar el token de la cuenta:
+   `ngrok config add-authtoken <token>`. Si `ngrok` no se reconoce, agregar al PATH la carpeta
+   `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Ngrok.Ngrok_...` y reiniciar VS Code.
+2. En `.env`, `BASE_URL=https://<subdominio>.ngrok-free.dev` (la URL fija de la cuenta de ngrok).
+   Se lee al arrancar: reiniciar uvicorn si cambia.
+3. Terminal 1: `uv run python -m uvicorn app.main:app --port 8000 --reload --timeout-graceful-shutdown 2`
+4. Terminal 2: `ngrok http 127.0.0.1:8000` (con `127.0.0.1` y no `8000` a secas: ngrok intenta `localhost`
+   por IPv6 y uvicorn escucha solo en IPv4 → `ERR_NGROK_8012`).
+5. En el teléfono abrir `https://<subdominio>.ngrok-free.dev/panel` (la primera vez, "Visit Site").
+
+**Con un solo teléfono:** el PC hace de cliente y el teléfono de cajero. Abrir el pase en el PC
+(`http://localhost:8000/p/<serial>`) y escanear la pantalla con el panel del teléfono.
 
 ### Scripts de administración
 ```bash
@@ -35,4 +60,10 @@ uv run python -m scripts.crear_negocio --slug barberia-juan --nombre "Barbería 
 uv run python -m scripts.crear_usuario_negocio --negocio barberia-juan \
     --email juan@correo.cl --nombre "Juan" --rol dueno
 uv run python -m scripts.seed_demo --reset
+```
+
+### Producción
+`SECRET_KEY` es obligatoria con `ENV=production` (mínimo 32 caracteres; firma las cookies de sesión):
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```

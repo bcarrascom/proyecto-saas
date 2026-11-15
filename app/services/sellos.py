@@ -147,15 +147,27 @@ def _bloquear_cliente(db: Session, cliente_id: int, usuario: UsuarioNegocio | No
     return cliente
 
 
-def _minutos_de_cooldown(db: Session, cliente: Cliente, ahora: datetime) -> int:
-    """Minutos que faltan para poder sumar otro sello sin forzar (0 si ya se puede)."""
-    ultimo = db.scalar(
+def ultima_visita(db: Session, cliente: Cliente) -> datetime | None:
+    """Fecha del último sello (normal o forzado), o None si nunca recibió uno."""
+    return db.scalar(
         select(func.max(Transaccion.creado_en)).where(
             Transaccion.cliente_id == cliente.id,
             Transaccion.tipo.in_(("sello", "ajuste")),
             Transaccion.cantidad > 0,
         )
     )
+
+
+def minutos_de_cooldown(db: Session, cliente: Cliente, ahora: datetime | None = None) -> int:
+    """Minutos que faltan para poder sumar otro sello sin forzar (0 si ya se puede).
+
+    El panel lo usa para avisar antes de intentar; la regla real se aplica en sumar_sello.
+    """
+    return _minutos_de_cooldown(db, cliente, ahora or datetime.now(UTC))
+
+
+def _minutos_de_cooldown(db: Session, cliente: Cliente, ahora: datetime) -> int:
+    ultimo = ultima_visita(db, cliente)
     if ultimo is None:
         return 0
     falta = ultimo + timedelta(minutes=cliente.negocio.minutos_entre_sellos) - ahora

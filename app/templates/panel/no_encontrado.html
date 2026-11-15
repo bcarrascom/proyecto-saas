@@ -1,0 +1,9 @@
+{% extends "panel/base_panel.html" %}
+
+{% block panel %}
+<section class="panel">
+  <h1>Cliente no encontrado</h1>
+  <p class="subtitulo">Esta tarjeta no pertenece a {{ negocio.nombre }} o ya no existe.</p>
+  <a class="boton" href="/panel">Volver</a>
+</section>
+{% endblock %}

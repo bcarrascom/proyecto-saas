@@ -1,4 +1,8 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Solo para desarrollo local: en producción la app no arranca sin una SECRET_KEY real.
+CLAVE_DESARROLLO = "solo-desarrollo-no-usar-en-produccion"
 
 
 class Settings(BaseSettings):
@@ -10,6 +14,24 @@ class Settings(BaseSettings):
     base_url: str = "http://localhost:8000"
     database_url: str = "postgresql+psycopg://app:app@localhost:5432/fidelizacion"
     secret_key: str = ""
+
+    @model_validator(mode="after")
+    def _secret_key_en_produccion(self):
+        # Con la clave se firman las cookies de sesión: si es débil, cualquiera puede fabricar una.
+        if self.env == "production" and len(self.secret_key) < 32:
+            raise ValueError(
+                "SECRET_KEY debe tener al menos 32 caracteres en producción "
+                '(generar con: python -c "import secrets; print(secrets.token_urlsafe(48))").'
+            )
+        return self
+
+    @property
+    def es_produccion(self) -> bool:
+        return self.env == "production"
+
+    @property
+    def clave_sesion(self) -> str:
+        return self.secret_key or CLAVE_DESARROLLO
 
 
 settings = Settings()
