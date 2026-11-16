@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
-  <main class="contenedor">
+  <main class="contenedor {% block clase_contenedor %}{% endblock %}">
     {% block contenido %}{% endblock %}
   </main>
   {% block scripts %}{% endblock %}

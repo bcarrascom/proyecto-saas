@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 
-{# Base de las pantallas del panel con sesión iniciada: barra con el negocio y "Salir". #}
+{# Base de las pantallas del panel con sesión iniciada: barra con el negocio y "Salir".
+   El dueño ve además el menú para pasar del escáner a las métricas. #}
 
 {% block titulo %}Panel · {{ negocio.nombre }}{% endblock %}
 
 {% block contenido %}
+{% set seccion = seccion | default("escaner") %}
 <header class="barra-panel">
   <div>
     <div class="barra-panel__negocio">{{ negocio.nombre }}</div>
@@ -15,5 +17,12 @@
     <button class="boton-chico" type="submit">Salir</button>
   </form>
 </header>
+{% if usuario.rol == "dueno" %}
+<nav class="menu-panel" aria-label="Secciones del panel">
+  {% for clave, url, texto in [("escaner", "/panel", "Escanear"), ("metricas", "/dueno", "Métricas")] %}
+    <a href="{{ url }}" {% if seccion == clave %}aria-current="page"{% endif %}>{{ texto }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
 {% block panel %}{% endblock %}
 {% endblock %}

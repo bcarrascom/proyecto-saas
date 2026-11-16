@@ -26,14 +26,15 @@ MAX_BARRAS_DIARIAS = 92
 @dataclass(frozen=True)
 class Periodo:
     clave: str  # va en la URL: ?periodo=7d
-    etiqueta: str
+    etiqueta: str  # botón del selector
+    frase: str  # "12 visitas {frase}"
     dias: int | None  # None = desde el principio
 
 
 PERIODOS = (
-    Periodo("7d", "7 días", 7),
-    Periodo("30d", "30 días", 30),
-    Periodo("todo", "Todo", None),
+    Periodo("7d", "7 días", "en los últimos 7 días", 7),
+    Periodo("30d", "30 días", "en los últimos 30 días", 30),
+    Periodo("todo", "Todo", "desde el inicio", None),
 )
 PERIODO_POR_DEFECTO = "30d"
 

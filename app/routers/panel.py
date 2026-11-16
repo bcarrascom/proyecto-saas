@@ -19,14 +19,11 @@ from app.auth import (
 from app.config import settings
 from app.db import SesionBD
 from app.models import Cliente, UsuarioNegocio
-from app.plantillas import qr_svg, templates
+from app.plantillas import SIN_CACHE, qr_svg, templates
 from app.services import sellos
 from app.services.clientes import buscar_existente, normalizar_email, normalizar_telefono
 
 router = APIRouter(prefix="/panel")
-
-# El panel muestra datos de clientes: que ningún navegador ni proxy lo guarde en caché.
-SIN_CACHE = {"Cache-Control": "no-store"}
 
 
 def _login(request: Request, *, email: str = "", error: str | None = None, status_code=200):

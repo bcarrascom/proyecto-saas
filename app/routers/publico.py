@@ -11,18 +11,14 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import SesionBD
 from app.models import Cliente, Negocio
-from app.plantillas import qr_svg, templates
+from app.plantillas import MESES, SIN_CACHE, qr_svg, templates
 from app.schemas import RegistroCliente, mensajes_de_error
 from app.services.clientes import registrar_cliente
 from app.services.sellos import premio_disponible, texto_sellos
 
 router = APIRouter()
 
-SIN_CACHE = {"Cache-Control": "no-store"}
 DURACION_COOKIE = 60 * 60 * 24 * 365 * 2  # 2 años
-MESES = (
-    "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"
-).split()
 
 
 # --- helpers ---

@@ -3,10 +3,10 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.auth import CsrfInvalido, NoAutenticado
+from app.auth import CsrfInvalido, NoAutenticado, SoloDueno
 from app.config import settings
-from app.plantillas import DIR_ASSETS_NEGOCIOS, DIR_STATIC, templates
-from app.routers import panel, publico, salud
+from app.plantillas import DIR_ASSETS_NEGOCIOS, DIR_STATIC, SIN_CACHE, templates
+from app.routers import metricas, panel, publico, salud
 
 app = FastAPI(title="Fidelización")
 
@@ -31,6 +31,7 @@ app.mount(
 app.include_router(salud.router)
 app.include_router(publico.router)
 app.include_router(panel.router)
+app.include_router(metricas.router)
 
 
 @app.exception_handler(NoAutenticado)
@@ -38,9 +39,15 @@ def _a_login(request: Request, exc: NoAutenticado):
     return RedirectResponse("/panel/login", status_code=303)
 
 
+@app.exception_handler(SoloDueno)
+def _a_escaner(request: Request, exc: SoloDueno):
+    # Sin mensaje de error: al cajero no le sirve saber que existe otra sección.
+    return RedirectResponse("/panel", status_code=303)
+
+
 @app.exception_handler(CsrfInvalido)
 def _csrf_invalido(request: Request, exc: CsrfInvalido):
     # Caso típico legítimo: una pestaña abierta desde antes de iniciar o cerrar sesión.
     return templates.TemplateResponse(
-        request, "panel/expirado.html", status_code=403, headers={"Cache-Control": "no-store"}
+        request, "panel/expirado.html", status_code=403, headers=SIN_CACHE
     )

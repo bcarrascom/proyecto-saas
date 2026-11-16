@@ -17,7 +17,13 @@ DIR_ASSETS_NEGOCIOS = DIR_APP.parent / "assets" / "negocios"
 
 templates = Jinja2Templates(directory=DIR_APP / "templates")
 
+# Páginas con datos de clientes: que ningún navegador ni proxy las guarde en caché.
+SIN_CACHE = {"Cache-Control": "no-store"}
+
 MESES_CORTOS = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+MESES = (
+    "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"
+).split()
 
 
 def logo_url(negocio: Negocio) -> str | None:
@@ -60,6 +66,20 @@ def ocultar_email(email: str | None) -> str | None:
     return f"{usuario[0]}•••@{dominio}"
 
 
+def formatear_telefono(telefono: str | None) -> str | None:
+    """'+56912345678' → '+56 9 1234 5678' (completo: solo lo ve el dueño)."""
+    if not telefono:
+        return None
+    if len(telefono) == 12 and telefono.startswith("+569"):
+        return f"{telefono[:3]} {telefono[3]} {telefono[4:8]} {telefono[8:]}"
+    return telefono
+
+
+def miles(numero: int) -> str:
+    """1284 → '1.284' (separador de miles chileno)."""
+    return f"{numero:,}".replace(",", ".")
+
+
 def hace(fecha: datetime | None, ahora: datetime | None = None) -> str:
     """Tiempo transcurrido en lenguaje simple: 'hace 5 min', 'ayer', '3 nov'."""
     if fecha is None:
@@ -88,5 +108,9 @@ templates.env.globals.update(
     csrf=token_csrf,
     ocultar_telefono=ocultar_telefono,
     ocultar_email=ocultar_email,
+    formatear_telefono=formatear_telefono,
     hace=hace,
+    MESES=MESES,
+    MESES_CORTOS=MESES_CORTOS,
 )
+templates.env.filters["miles"] = miles

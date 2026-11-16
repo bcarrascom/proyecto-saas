@@ -320,3 +320,153 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 /* ===== Páginas de texto ===== */
 .texto-legal h2 { font-size: 1.05rem; margin-top: 22px; }
 .texto-legal p, .texto-legal li { color: var(--texto-suave); }
+
+/* ===== Panel del dueño ===== */
+.contenedor--ancho { max-width: 960px; }
+
+.menu-panel {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #e4e4e7;
+}
+.menu-panel a {
+  flex: 1;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--texto-suave);
+  font-weight: 700;
+  text-decoration: none;
+}
+.menu-panel a[aria-current] { background: var(--primario); color: var(--primario-texto); }
+
+/* Selector de período: una sola fila, arriba de todo lo que filtra. */
+.periodos {
+  display: inline-flex;
+  gap: 2px;
+  margin: 16px 0 12px;
+  padding: 3px;
+  border: 1px solid var(--borde);
+  border-radius: 11px;
+  background: var(--superficie);
+}
+.periodos a {
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--texto-suave);
+  font-weight: 600;
+  text-decoration: none;
+}
+.periodos a[aria-current] { background: #e4e4e7; color: var(--texto); }
+
+.metricas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.metrica, .bloque {
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.metrica { padding: 14px 16px; }
+.metrica__etiqueta { margin: 0; color: var(--texto-suave); font-size: 0.85rem; font-weight: 600; }
+.metrica__valor { margin: 2px 0; font-size: 2.1rem; font-weight: 700; line-height: 1.15; }
+.metrica__detalle { margin: 0; color: var(--texto-suave); font-size: 0.8rem; line-height: 1.3; }
+
+.dueno-cuerpo { display: grid; gap: 16px; margin-top: 16px; }
+.bloque { padding: 16px; min-width: 0; }
+.bloque__titulo { margin: 0 0 4px; font-size: 1.05rem; }
+.vacio { margin: 8px 0 0; color: var(--texto-suave); }
+
+@media (min-width: 720px) {
+  .metricas { grid-template-columns: repeat(4, 1fr); }
+  .metrica__valor { font-size: 2.6rem; }
+}
+@media (min-width: 900px) {
+  .dueno-cuerpo { grid-template-columns: 2fr 1fr; align-items: start; }
+}
+
+/* Gráfico SVG (app/graficos.py calcula la geometría). */
+.grafico {
+  --serie: #2a78d6;
+  --serie-activa: #1c5cab;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-size: 12px;
+}
+.grafico__lectura { min-height: 1.45em; margin: 0 0 8px; font-weight: 700; }
+.grafico__guia { stroke: #e4e4e7; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.grafico__guia--base { stroke: #a1a1aa; }
+.grafico__eje { fill: #71717a; font-variant-numeric: tabular-nums; }
+.grafico__valor { fill: var(--texto); font-size: 13px; font-weight: 700; }
+.grafico__zona { fill: transparent; }
+.grafico__barra { cursor: pointer; outline: none; }
+.grafico__barra path {
+  fill: var(--serie);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  /* Las barras crecen desde la base al cargar, una tras otra. */
+  animation: crecer 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: min(calc(var(--i, 0) * 20ms), 600ms);
+}
+.grafico__barra:hover path, .grafico__barra.es-activa path { fill: var(--serie-activa); }
+.grafico__barra.es-activa .grafico__zona,
+.grafico__barra:focus-visible .grafico__zona { fill: rgba(42, 120, 214, 0.1); }
+@keyframes crecer {
+  from { transform: scaleY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grafico__barra path { animation: none; }
+}
+
+.grafico__tabla summary {
+  min-height: 44px;
+  padding: 12px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.grafico__tabla-scroll { max-height: 320px; overflow-y: auto; margin-top: 8px; }
+.grafico__tabla table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.grafico__tabla th, .grafico__tabla td { padding: 6px 4px; border-bottom: 1px solid #f4f4f5; text-align: left; }
+.grafico__tabla th:last-child, .grafico__tabla td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cumpleanos { list-style: none; margin: 8px 0 0; padding: 0; }
+.cumpleanos li {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  column-gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #f4f4f5;
+}
+.cumpleanos li:first-child { border-top: 0; }
+.cumpleanos__dia { color: var(--texto-suave); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cumpleanos__nombre { font-weight: 600; overflow-wrap: anywhere; }
+.cumpleanos__contacto {
+  grid-column: 2;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.cumpleanos li.es-hoy .cumpleanos__dia { color: var(--texto); }
+.insignia {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primario);
+  color: var(--primario-texto);
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: 2px;
+}

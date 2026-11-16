@@ -38,6 +38,10 @@ class CsrfInvalido(Exception):
     """El formulario no trae el token CSRF de la sesión: main.py responde 403."""
 
 
+class SoloDueno(Exception):
+    """Un usuario 'staff' quiso entrar al panel del dueño: main.py lo devuelve al escáner."""
+
+
 # --- contraseñas ---
 
 
@@ -137,6 +141,16 @@ def usuario_actual(request: Request, db: SesionBD) -> UsuarioNegocio:
 
 # Uso en routers: `def vista(usuario: UsuarioActual): ...`
 UsuarioActual = Annotated[UsuarioNegocio, Depends(usuario_actual)]
+
+
+def dueno_actual(usuario: UsuarioActual) -> UsuarioNegocio:
+    """Como usuario_actual, pero solo para el rol 'dueno' (métricas y datos de clientes)."""
+    if usuario.rol != "dueno":
+        raise SoloDueno()
+    return usuario
+
+
+DuenoActual = Annotated[UsuarioNegocio, Depends(dueno_actual)]
 
 
 # --- CSRF ---
