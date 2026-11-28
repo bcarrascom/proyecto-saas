@@ -19,7 +19,11 @@
 </header>
 {% if usuario.rol == "dueno" %}
 <nav class="menu-panel" aria-label="Secciones del panel">
-  {% for clave, url, texto in [("escaner", "/panel", "Escanear"), ("metricas", "/dueno", "Métricas")] %}
+  {% for clave, url, texto in [
+     ("escaner", "/panel", "Escanear"),
+     ("metricas", "/dueno", "Métricas"),
+     ("clientes", "/dueno/clientes", "Clientes"),
+   ] %}
     <a href="{{ url }}" {% if seccion == clave %}aria-current="page"{% endif %}>{{ texto }}</a>
   {% endfor %}
 </nav>

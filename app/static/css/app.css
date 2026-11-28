@@ -470,3 +470,59 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
   font-weight: 700;
   vertical-align: 2px;
 }
+
+/* Lista de clientes del dueño */
+.lista-clientes { margin-top: 16px; }
+.lista-clientes__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lista-clientes__cuenta { margin: 0; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+
+.clientes { list-style: none; margin: 0; padding: 0; }
+.clientes li { border-top: 1px solid #f4f4f5; }
+.clientes li:first-child { border-top: 0; }
+
+/* Celular: nombre y sellos arriba, contacto y visitas debajo, cada uno en su línea. */
+.cliente-fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "nombre sellos"
+    "contacto contacto"
+    "visita visita";
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 12px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.cliente-fila:hover, .cliente-fila:focus-visible { background: #fafafa; }
+.cliente-fila__nombre { grid-area: nombre; font-weight: 600; overflow-wrap: anywhere; }
+.cliente-fila__sellos {
+  grid-area: sellos;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.cliente-fila__sellos strong { color: var(--texto); font-size: 1.05rem; }
+.cliente-fila__contacto {
+  grid-area: contacto;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.cliente-fila__visita { grid-area: visita; color: var(--texto-suave); font-size: 0.85rem; }
+
+@media (min-width: 720px) {
+  .cliente-fila {
+    grid-template-areas:
+      "nombre sellos"
+      "contacto visita";
+  }
+  .cliente-fila__visita { text-align: right; }
+}

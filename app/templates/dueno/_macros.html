@@ -1,0 +1,7 @@
+{# Contacto completo del cliente (solo en páginas del dueño): el teléfono con formato legible o,
+   si no tiene, el correo con un punto de corte antes de la @ para que no se parta a la mitad. #}
+{% macro contacto(cliente) -%}
+  {%- if cliente.telefono %}{{ formatear_telefono(cliente.telefono) }}
+  {%- else %}{% set usuario_email, dominio = cliente.email.split("@", 1) %}{{ usuario_email }}<wbr>@{{ dominio }}
+  {%- endif -%}
+{%- endmacro %}

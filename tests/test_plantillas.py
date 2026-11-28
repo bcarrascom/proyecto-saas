@@ -74,3 +74,28 @@ def test_css_se_sirve():
     respuesta = client.get("/static/css/app.css")
     assert respuesta.status_code == 200
     assert ".tarjeta" in respuesta.text
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("Constanza Álvarez", "constanza alvarez"),
+        ("Ñandú PÉREZ", "nandu perez"),
+        ("josé@correo.cl", "jose@correo.cl"),
+    ],
+)
+def test_para_buscar_ignora_tildes_y_mayusculas(texto, esperado):
+    assert plantillas.para_buscar(texto) == esperado
+
+
+@pytest.mark.parametrize(
+    ("telefono", "esperado"),
+    [("+56912345678", "+56 9 1234 5678"), ("+541112345678", "+541112345678"), (None, None)],
+)
+def test_formatear_telefono(telefono, esperado):
+    assert plantillas.formatear_telefono(telefono) == esperado
+
+
+@pytest.mark.parametrize(("numero", "esperado"), [(0, "0"), (999, "999"), (1284, "1.284")])
+def test_miles(numero, esperado):
+    assert plantillas.miles(numero) == esperado

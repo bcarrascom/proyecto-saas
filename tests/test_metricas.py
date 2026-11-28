@@ -245,3 +245,45 @@ def test_el_mes_se_toma_en_hora_de_chile(db, local, nuevo_cliente):
     # 02:00 UTC del 1 de diciembre = 23:00 del 30 de noviembre en Chile.
     r = calcular(db, local, ahora=datetime(2026, 12, 1, 2, 0, tzinfo=UTC))
     assert [c.nombre for c in r.cumpleanos] == ["Noviembre"]
+
+
+# --- lista de clientes ---
+
+
+def test_clientes_ordenados_por_ultima_visita(db, local, nuevo_cliente, registrar):
+    antiguo = nuevo_cliente(nombre="Antiguo")
+    reciente = nuevo_cliente(nombre="Reciente")
+    nuevo_cliente(nombre="Sin visitas B")
+    nuevo_cliente(nombre="Sin visitas A")
+    registrar(antiguo, AHORA - timedelta(days=30))
+    registrar(reciente, AHORA - timedelta(days=40))
+    registrar(reciente, AHORA - timedelta(days=1))
+    filas = metricas.clientes_del_negocio(db, local.id)
+    # Primero el que vino más recientemente; los que nunca vinieron al final, por nombre.
+    assert [f.cliente.nombre for f in filas] == [
+        "Reciente",
+        "Antiguo",
+        "Sin visitas A",
+        "Sin visitas B",
+    ]
+    assert [f.visitas for f in filas] == [2, 1, 0, 0]
+    assert filas[0].ultima_visita == AHORA - timedelta(days=1)
+    assert filas[2].ultima_visita is None
+
+
+def test_lista_solo_cuenta_visitas(db, local, nuevo_cliente, registrar):
+    c = nuevo_cliente()
+    registrar(c, AHORA - timedelta(days=5), "sello")
+    registrar(c, AHORA - timedelta(days=4), "ajuste", 1)  # forzado: es visita
+    registrar(c, AHORA - timedelta(days=3), "ajuste", -1)  # corrección: no
+    registrar(c, AHORA - timedelta(days=2), "canje", -10)  # canje: no
+    (fila,) = metricas.clientes_del_negocio(db, local.id)
+    assert (fila.visitas, fila.ultima_visita) == (2, AHORA - timedelta(days=4))
+
+
+def test_lista_no_mezcla_negocios(db, local, otro_local, nuevo_cliente, registrar):
+    propio = nuevo_cliente(nombre="Propio")
+    ajeno = nuevo_cliente(nombre="Ajeno", negocio=otro_local)
+    registrar(ajeno, AHORA)
+    filas = metricas.clientes_del_negocio(db, local.id)
+    assert [(f.cliente.id, f.visitas) for f in filas] == [(propio.id, 0)]
