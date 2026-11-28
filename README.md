@@ -33,7 +33,7 @@ consultando el servidor.
 | `/dueno/clientes` | Solo dueño: lista de clientes con contacto, sellos y última visita |
 | `/health` | Chequeo de salud |
 
-La raíz `/` todavía no tiene página (responde 404).
+La raíz `/` redirige a `/panel` (los clientes finales entran por el QR del local a `/n/{slug}`).
 
 Usuarios demo (creados por `seed_demo`): `barbero@barberia-demo.cl` (staff) y `dueno@barberia-demo.cl`
 (dueño), con la clave de `--password` (si se omite, la genera y la muestra al terminar).
