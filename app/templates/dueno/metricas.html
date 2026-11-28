@@ -1,4 +1,5 @@
 {% extends "panel/base_panel.html" %}
+{% from "dueno/_macros.html" import contacto %}
 
 {% block titulo %}Métricas · {{ negocio.nombre }}{% endblock %}
 {% block clase_contenedor %}contenedor--ancho{% endblock %}
@@ -117,11 +118,7 @@
             {{ c.nombre }}
             {% if es_hoy %}<span class="insignia">Hoy</span>{% endif %}
           </span>
-          <span class="cumpleanos__contacto">
-            {%- if c.telefono %}{{ formatear_telefono(c.telefono) }}
-            {%- else %}{% set usuario_email, dominio = c.email.split("@", 1) %}{{ usuario_email }}<wbr>@{{ dominio }}
-            {%- endif -%}
-          </span>
+          <span class="cumpleanos__contacto">{{ contacto(c) }}</span>
         </li>
       {% endfor %}
     </ul>

@@ -22,6 +22,10 @@ from app.models import Cliente, Transaccion
 # semana: 90 barras todavía se leen en un celular; 300 no.
 MAX_BARRAS_DIARIAS = 92
 
+# Una sola definición para todas las consultas (ver el docstring del módulo).
+ES_VISITA = and_(Transaccion.tipo.in_(("sello", "ajuste")), Transaccion.cantidad > 0)
+ES_FORZADA = and_(Transaccion.tipo == "ajuste", Transaccion.cantidad > 0)
+
 
 @dataclass(frozen=True)
 class Periodo:
@@ -101,8 +105,6 @@ def resumen(db: Session, negocio_id: int, p: Periodo, *, ahora: datetime | None 
 
     del_negocio = Cliente.negocio_id == negocio_id
     en_periodo = [Transaccion.creado_en >= desde] if desde else []
-    es_visita = and_(Transaccion.tipo.in_(("sello", "ajuste")), Transaccion.cantidad > 0)
-    es_forzada = and_(Transaccion.tipo == "ajuste", Transaccion.cantidad > 0)
 
     inscritos, nuevos = db.execute(
         select(
@@ -116,8 +118,8 @@ def resumen(db: Session, negocio_id: int, p: Periodo, *, ahora: datetime | None 
     # Las tres cuentas de transacciones en una sola pasada (COUNT ... FILTER de Postgres).
     visitas, forzadas, canjes = db.execute(
         select(
-            func.count().filter(es_visita),
-            func.count().filter(es_forzada),
+            func.count().filter(ES_VISITA),
+            func.count().filter(ES_FORZADA),
             func.count().filter(Transaccion.tipo == "canje"),
         )
         .select_from(Transaccion)
@@ -128,7 +130,7 @@ def resumen(db: Session, negocio_id: int, p: Periodo, *, ahora: datetime | None 
     con_dos_visitas = (
         select(Transaccion.cliente_id)
         .join(Cliente)
-        .where(del_negocio, es_visita)
+        .where(del_negocio, ES_VISITA)
         .group_by(Transaccion.cliente_id)
         .having(func.count() >= 2)
         .subquery()
@@ -160,8 +162,7 @@ def _serie(db: Session, negocio_id: int, desde: datetime | None, hoy: date) -> S
         .join(Cliente)
         .where(
             Cliente.negocio_id == negocio_id,
-            Transaccion.tipo.in_(("sello", "ajuste")),
-            Transaccion.cantidad > 0,
+            ES_VISITA,
             *([Transaccion.creado_en >= desde] if desde else []),
         )
         .group_by(dia_local)
@@ -185,6 +186,31 @@ def _serie(db: Session, negocio_id: int, desde: datetime | None, hoy: date) -> S
         por_semana[lunes] = por_semana.get(lunes, 0) + n
     semanas = _rango(_lunes(primer_dia), _lunes(hoy), paso=7)
     return Serie("semana", [Barra(s, por_semana.get(s, 0)) for s in semanas])
+
+
+@dataclass(frozen=True)
+class FilaCliente:
+    cliente: Cliente
+    ultima_visita: datetime | None
+    visitas: int  # en todo el historial
+
+
+def clientes_del_negocio(db: Session, negocio_id: int) -> list[FilaCliente]:
+    """Todos los clientes del negocio con su última visita y total de visitas, en una consulta.
+
+    Orden: los que vinieron más recientemente primero; los que nunca vinieron, al final.
+    """
+    ultima = func.max(Transaccion.creado_en).filter(ES_VISITA)
+    visitas = func.count(Transaccion.id).filter(ES_VISITA)
+    filas = db.execute(
+        select(Cliente, ultima, visitas)
+        # outerjoin: un cliente recién inscrito (sin transacciones) también aparece.
+        .outerjoin(Transaccion, Transaccion.cliente_id == Cliente.id)
+        .where(Cliente.negocio_id == negocio_id)
+        .group_by(Cliente.id)
+        .order_by(ultima.desc().nulls_last(), Cliente.nombre, Cliente.id)
+    ).all()
+    return [FilaCliente(c, u, v) for c, u, v in filas]
 
 
 def _cumpleanos_del_mes(db: Session, negocio_id: int, mes: int) -> list[Cliente]:

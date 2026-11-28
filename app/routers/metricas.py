@@ -31,3 +31,21 @@ def tablero(request: Request, usuario: DuenoActual, db: SesionBD, periodo: str |
         },
         headers=SIN_CACHE,
     )
+
+
+@router.get("/clientes", response_class=HTMLResponse)
+def clientes(request: Request, usuario: DuenoActual, db: SesionBD):
+    # Se mandan todos y el filtro corre en el navegador: lo que el dueño escribe (un nombre,
+    # un número) nunca viaja en la URL ni queda en logs. Para un local (cientos o pocos miles
+    # de clientes) la página sigue siendo liviana.
+    return templates.TemplateResponse(
+        request,
+        "dueno/clientes.html",
+        {
+            "usuario": usuario,
+            "negocio": usuario.negocio,
+            "seccion": "clientes",
+            "filas": metricas.clientes_del_negocio(db, usuario.negocio_id),
+        },
+        headers=SIN_CACHE,
+    )

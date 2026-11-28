@@ -1,0 +1,59 @@
+{% extends "panel/base_panel.html" %}
+{% from "dueno/_macros.html" import contacto %}
+
+{% block titulo %}Clientes · {{ negocio.nombre }}{% endblock %}
+{% block clase_contenedor %}contenedor--ancho{% endblock %}
+
+{% block panel %}
+<section class="bloque lista-clientes">
+  <div class="lista-clientes__cabecera">
+    <h1 class="bloque__titulo">Clientes</h1>
+    <p class="lista-clientes__cuenta" data-lista-cuenta aria-live="polite">
+      {{ filas | length | miles }} {{ "inscrito" if filas | length == 1 else "inscritos" }}
+    </p>
+  </div>
+
+  {% if filas %}
+    {# El buscador aparece solo si hay JS (dueno.js lo muestra): sin JS no filtraría nada. #}
+    <div class="campo" data-buscador hidden>
+      <label for="buscar-cliente">Buscar por nombre, celular o correo</label>
+      <input id="buscar-cliente" type="search" autocomplete="off" autocapitalize="none"
+             spellcheck="false" placeholder="Ej: Camila o 1234 5678" data-buscador-campo>
+    </div>
+
+    <ul class="clientes" data-lista>
+      {% for f in filas %}
+        {% set c = f.cliente %}
+        {# data-buscar / data-digitos: el mismo texto que ya se ve en la fila, normalizado para el filtro. #}
+        <li data-buscar="{{ para_buscar(c.nombre ~ ' ' ~ (c.email or '')) }}"
+            data-digitos="{{ (c.telefono or '') | replace('+', '') }}">
+          <a class="cliente-fila" href="/panel/cliente/{{ c.serial }}">
+            <span class="cliente-fila__nombre">
+              {{ c.nombre }}
+              {% if c.sellos_actuales >= negocio.sellos_para_premio %}<span class="insignia">Premio</span>{% endif %}
+            </span>
+            <span class="cliente-fila__sellos">
+              <strong>{{ c.sellos_actuales }}</strong>/{{ negocio.sellos_para_premio }} sellos
+            </span>
+            <span class="cliente-fila__contacto">{{ contacto(c) }}</span>
+            <span class="cliente-fila__visita">
+              {% if f.visitas %}
+                {{ f.visitas | miles }} {{ "visita" if f.visitas == 1 else "visitas" }} · última: {{ hace(f.ultima_visita) }}
+              {% else %}
+                Sin visitas todavía
+              {% endif %}
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="vacio" data-lista-vacia hidden>Ningún cliente coincide con la búsqueda.</p>
+  {% else %}
+    <p class="vacio">Todavía no hay clientes inscritos. Se suman al escanear el QR del local.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dueno.js" defer></script>
+{% endblock %}

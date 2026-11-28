@@ -1,5 +1,6 @@
 """Configuración de Jinja2 y helpers disponibles en todas las plantillas."""
 
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -75,6 +76,12 @@ def formatear_telefono(telefono: str | None) -> str | None:
     return telefono
 
 
+def para_buscar(texto: str) -> str:
+    """'Constanza Álvarez' → 'constanza alvarez'. dueno.js normaliza igual lo que se escribe."""
+    sin_tildes = unicodedata.normalize("NFD", texto)
+    return "".join(c for c in sin_tildes if not unicodedata.combining(c)).lower()
+
+
 def miles(numero: int) -> str:
     """1284 → '1.284' (separador de miles chileno)."""
     return f"{numero:,}".replace(",", ".")
@@ -109,6 +116,7 @@ templates.env.globals.update(
     ocultar_telefono=ocultar_telefono,
     ocultar_email=ocultar_email,
     formatear_telefono=formatear_telefono,
+    para_buscar=para_buscar,
     hace=hace,
     MESES=MESES,
     MESES_CORTOS=MESES_CORTOS,
