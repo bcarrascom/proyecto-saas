@@ -28,13 +28,21 @@ consultando el servidor.
 |---|---|
 | `/n/{slug}` | Cliente final: registro (se llega con el QR impreso en el local). Ej. `/n/barberia-demo` |
 | `/p/{serial}` | Cliente final: su pase web |
-| `/panel` | Cajero: login, escáner QR, búsqueda, sumar sello y canjear |
+| `/panel` | Cajero y dueño: login, escáner QR, búsqueda, sumar sello y canjear |
+| `/dueno` | Solo dueño: métricas del negocio (`?periodo=7d`, `30d` o `todo`) y cumpleaños del mes |
+| `/dueno/clientes` | Solo dueño: lista de clientes con contacto, sellos y última visita |
 | `/health` | Chequeo de salud |
 
 La raíz `/` todavía no tiene página (responde 404).
 
 Usuarios demo (creados por `seed_demo`): `barbero@barberia-demo.cl` (staff) y `dueno@barberia-demo.cl`
 (dueño), con la clave de `--password` (si se omite, la genera y la muestra al terminar).
+
+**Antes de una demo**, regenerar los datos: el historial se crea relativo al día en que se corre el script
+(con días de antigüedad, "últimos 7 días" sale casi vacío) y `--reset` borra también los registros de prueba.
+```bash
+uv run python -m scripts.seed_demo --reset --password <clave>
+```
 
 ### Probar desde el teléfono (ngrok)
 La cámara del navegador **solo funciona con HTTPS**, así que el escáner del panel necesita ngrok

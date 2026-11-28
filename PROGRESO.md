@@ -1,7 +1,7 @@
 # PROGRESO
 
-## Estado: Fase 2 en curso — partes 1/3 y 2/3 terminadas (rama `feature/panel-cajero`).
-Siguiente: parte 3/3, panel del dueño con métricas (`feature/panel-dueno`).
+## Estado: Fase 2 — las 3 partes con código terminado. Falta la verificación manual final de la fase.
+Siguiente: `chore/raiz-y-favicon` (`/` responde 404), verificación manual de la Fase 2 y luego la Fase 3 (Railway).
 
 ---
 
@@ -55,7 +55,7 @@ Siguiente: parte 3/3, panel del dueño con métricas (`feature/panel-dueno`).
 ### Verificación manual ✅
 - Bruno probó `crear_usuario_negocio` con ingreso de contraseña por teclado.
 
-## Fase 2 — Producto visual, sin wallets (en curso)
+## Fase 2 — Producto visual, sin wallets (código terminado; falta verificación manual)
 Dividida en 3 branches: registro y pase web → panel del cajero → panel del dueño.
 
 ### Parte 1/3 — Registro y pase web ✅
@@ -117,12 +117,44 @@ Dividida en 3 branches: registro y pase web → panel del cajero → panel del d
 - **`SECRET_KEY` obligatoria en producción** (mínimo 32 caracteres); en desarrollo se usa una clave fija.
 - **Dependencia nueva**: `itsdangerous` (la exige `SessionMiddleware`; mencionada en la sección 9).
 
+### Parte 3/3 — Panel del dueño ✅ (PR #5 + `feature/clientes-dueno`)
+- **Servicio** `app/services/metricas.py`: inscritos, nuevos, visitas, forzadas, recurrentes (con %), canjes,
+  cumpleaños del mes, visitas por día y lista de clientes con última visita. Períodos 7 días / 30 días / todo.
+- **`/dueno`** (solo rol `dueno`; `staff` vuelve a `/panel` sin mensaje): selector de período, 4 cifras,
+  gráfico de visitas y cumpleaños del mes con contacto completo.
+- **Gráfico SVG** generado en el servidor (`app/graficos.py`): eje con números redondos, valor solo en el máximo y
+  en hoy, tabla alternativa ("Ver como tabla"). `static/js/dueno.js` muestra el detalle de la barra tocada.
+- **`/dueno/clientes`**: lista con contacto completo, sellos, visitas y última visita; cada fila abre la ficha
+  del cliente (`/panel/cliente/{serial}`) para sumar o canjear. Búsqueda en el navegador.
+- **Menú** Escanear / Métricas / Clientes, visible solo para el dueño.
+- **Tests**: 236 en verde. Revisado con capturas en celular (390 px) y pantalla ancha (1280 px).
+
+### Decisiones de la parte 3 (y por qué)
+- **Gráfico en SVG del servidor y no Chart.js** (desvía la sección 3; decidido por Bruno, CLAUDE.md actualizado):
+  sin dependencias, aparece al instante, nítido en proyector y testeable. Chart.js queda como mejora para un plan
+  más completo/premium; si se agrega, servido por nosotros, no por CDN. El SVG mide 340 unidades de ancho:
+  en el celular el texto queda a su tamaño real y en un proyector crece en proporción.
+- **Períodos = días completos en hora de Chile** ("7 días" = hoy y los 6 anteriores desde medianoche), para que
+  las cifras y las barras cubran exactamente lo mismo. Se agrupa en Postgres con `timezone('America/Santiago', …)`.
+- **Recurrentes usa todo el historial**, no el período: "volvió al menos una vez" es una característica del cliente.
+- **"Todo" agrupa por semana si pasa de 92 días**: 300 barras no se leen en un celular.
+- **Una sola definición de visita** (`ES_VISITA`) para métricas, gráfico y lista.
+- **Contacto completo solo para el dueño** (el cajero sigue viendo el enmascarado), decidido por Bruno.
+- **Búsqueda de la lista en el navegador** (decidido por Bruno): lo que se escribe no viaja en la URL ni queda en
+  logs (sección 5). Ignora tildes y mayúsculas; con 3+ dígitos busca en el celular. Se mandan todos los clientes:
+  liviano para un local (cientos o pocos miles); si algún negocio crece mucho, paginar.
+- **Período en la URL** (`?periodo=7d`): no es dato personal y permite recargar o guardar la vista.
+
 ### Pendientes y dudas para Bruno
 - **Revisión legal de `/privacidad`** antes de operar con clientes reales (sección 14). Hoy indica "solicítalo
   en el local" para los derechos de eliminación; falta definir si se agrega un correo de contacto.
 - El formulario público no tiene protección CSRF ni rate limiting (no hay sesión que robar; rate limiting es Fase 6).
 - **Rate limiting del login** del panel: hoy no hay límite de intentos. Va en la Fase 6 junto con el del registro.
 - La raíz `/` responde 404 y no hay `favicon.ico`: conviene que `/` redirija a algo útil antes de un pitch.
+- **Antes de cada demo, `seed_demo --reset`**: los datos se generan relativos al día en que se corre (a las
+  2 semanas "últimos 7 días" sale casi vacío) y el reset borra los registros de prueba con datos reales.
+- **Verificación manual de la Fase 2** (criterio del CLAUDE.md): registrarse, abrir el pase, escanearlo desde el
+  cajero, ver el sello aparecer en el pase y la métrica subir en `/dueno`.
 
 ### Notas
 - En Windows, `uvicorn --reload` puede colgarse al recargar si hay páginas con polling abiertas:
