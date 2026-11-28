@@ -6,7 +6,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.auth import CsrfInvalido, NoAutenticado, SoloDueno
 from app.config import settings
 from app.plantillas import DIR_ASSETS_NEGOCIOS, DIR_STATIC, SIN_CACHE, templates
-from app.routers import metricas, panel, publico, salud
+from app.routers import metricas, panel, publico, raiz, salud
 
 app = FastAPI(title="Fidelización")
 
@@ -28,6 +28,7 @@ app.mount(
     StaticFiles(directory=DIR_ASSETS_NEGOCIOS, check_dir=False),
     name="assets_negocios",
 )
+app.include_router(raiz.router)
 app.include_router(salud.router)
 app.include_router(publico.router)
 app.include_router(panel.router)
