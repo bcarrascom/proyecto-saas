@@ -1,7 +1,7 @@
 # PROGRESO
 
-## Estado: Fase 2 — código terminado. Falta la verificación manual final de la fase.
-Siguiente: verificación manual de la Fase 2 y luego la Fase 3 (Railway).
+## Estado: Fase 2 ✅ completa y verificada.
+Siguiente: Fase 3 (deploy en Railway).
 
 ---
 
@@ -55,7 +55,7 @@ Siguiente: verificación manual de la Fase 2 y luego la Fase 3 (Railway).
 ### Verificación manual ✅
 - Bruno probó `crear_usuario_negocio` con ingreso de contraseña por teclado.
 
-## Fase 2 — Producto visual, sin wallets (código terminado; falta verificación manual)
+## Fase 2 — Producto visual, sin wallets ✅
 Dividida en 3 branches: registro y pase web → panel del cajero → panel del dueño.
 
 ### Parte 1/3 — Registro y pase web ✅
@@ -156,8 +156,22 @@ Dividida en 3 branches: registro y pase web → panel del cajero → panel del d
 - **Rate limiting del login** del panel: hoy no hay límite de intentos. Va en la Fase 6 junto con el del registro.
 - **Antes de cada demo, `seed_demo --reset`**: los datos se generan relativos al día en que se corre (a las
   2 semanas "últimos 7 días" sale casi vacío) y el reset borra los registros de prueba con datos reales.
-- **Verificación manual de la Fase 2** (criterio del CLAUDE.md): registrarse, abrir el pase, escanearlo desde el
-  cajero, ver el sello aparecer en el pase y la métrica subir en `/dueno`.
+
+### Verificación manual de la fase ✅ (28-11-2026)
+Bruno hizo las 13 pruebas con el PC como cliente y un iPhone como cajero/dueño, por un túnel de Cloudflare:
+`/` → login y favicon, menú del dueño, métricas por período y detalle del gráfico, registro en `/n/barberia-demo`,
+escaneo del QR del pase, "+1 sello", el sello aparece solo en el pase, la métrica y la lista de clientes suben,
+búsqueda sin tildes y por dígitos, la fila abre la ficha, el `staff` no entra a `/dueno` y la vista en pantalla ancha.
+Todas pasaron.
+
+### Decisión: túnel de desarrollo con Cloudflare (`cloudflared`) en vez de ngrok
+- La página de aviso de ngrok gratis (`ERR_NGROK_6024`, "You are about to visit…") se dibuja con un JavaScript
+  de `cdn.ngrok.com`; en Safari del iPhone de Bruno quedaba en blanco y la petición nunca llegaba a la app.
+  Quitar el aviso exige un plan pagado de ngrok.
+- `cloudflared tunnel --url http://127.0.0.1:8000` es gratis, sin cuenta y sin página de aviso. Costo: la URL
+  cambia cada vez que se levanta (actualizar `BASE_URL` y reiniciar uvicorn). Es una herramienta de desarrollo,
+  no una dependencia del proyecto. ngrok sigue sirviendo en Android/PC.
+- Para pitch no aplica: en la Fase 3 la URL pública es la de Railway.
 
 ### Notas
 - En Windows, `uvicorn --reload` puede colgarse al recargar si hay páginas con polling abiertas:
@@ -167,3 +181,5 @@ Dividida en 3 branches: registro y pase web → panel del cajero → panel del d
 - En este Windows, `uv run <herramienta>` falla con "uv trampoline failed to canonicalize script path":
   usar `uv run python -m <herramienta>` (el README ya usa esa forma).
 - ngrok: usar `ngrok http 127.0.0.1:8000` (con `8000` a secas intenta IPv6 y falla con `ERR_NGROK_8012`).
+- `cloudflared`: si `winget install --id Cloudflare.cloudflared` se cancela (pide permisos de administrador), usar el
+  `.exe` suelto del release oficial en `%USERPROFILE%\herramientas\` (ver README).

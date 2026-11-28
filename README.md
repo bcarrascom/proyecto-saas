@@ -44,9 +44,25 @@ Usuarios demo (creados por `seed_demo`): `barbero@barberia-demo.cl` (staff) y `d
 uv run python -m scripts.seed_demo --reset --password <clave>
 ```
 
-### Probar desde el teléfono (ngrok)
-La cámara del navegador **solo funciona con HTTPS**, así que el escáner del panel necesita ngrok
+### Probar desde el teléfono (túnel HTTPS)
+La cámara del navegador **solo funciona con HTTPS**, así que el escáner del panel necesita un túnel
 (por wifi local con `http://<IP-del-PC>:8000` se ven las páginas, pero el escáner no abre la cámara).
+
+**Recomendado: Cloudflare (`cloudflared`)**, gratis, sin cuenta y sin página de aviso (funciona en Safari del iPhone).
+1. Descargar el ejecutable una vez (o `winget install --id Cloudflare.cloudflared`, que pide permisos de administrador):
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\herramientas" | Out-Null
+   Invoke-WebRequest "https://github.com/cloudflare/cloudflared/releases/download/2026.11.2/cloudflared-windows-amd64.exe" -OutFile "$env:USERPROFILE\herramientas\cloudflared.exe"
+   ```
+2. Terminal 1: `uv run python -m uvicorn app.main:app --port 8000 --reload --timeout-graceful-shutdown 2`
+3. Terminal 2: `& "$env:USERPROFILE\herramientas\cloudflared.exe" tunnel --url http://127.0.0.1:8000`.
+   Muestra una URL `https://<algo>.trycloudflare.com` y queda esperando (dejarla abierta).
+4. En `.env`, `BASE_URL=<esa URL>` y reiniciar uvicorn (el `.env` se lee al arrancar). **La URL cambia cada vez
+   que se levanta el túnel.**
+5. En el teléfono abrir `<esa URL>/panel`.
+
+**Alternativa: ngrok.** URL fija, pero en el plan gratis muestra una página de aviso antes de la app que en
+Safari del iPhone puede quedar en blanco (sí funciona en Android y en el PC).
 
 1. Instalar ngrok (`winget install ngrok.ngrok`) y configurar el token de la cuenta:
    `ngrok config add-authtoken <token>`. Si `ngrok` no se reconoce, agregar al PATH la carpeta
