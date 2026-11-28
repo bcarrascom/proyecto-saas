@@ -1,7 +1,7 @@
 # PROGRESO
 
-## Estado: Fase 2 — las 3 partes con código terminado. Falta la verificación manual final de la fase.
-Siguiente: `chore/raiz-y-favicon` (`/` responde 404), verificación manual de la Fase 2 y luego la Fase 3 (Railway).
+## Estado: Fase 2 — código terminado. Falta la verificación manual final de la fase.
+Siguiente: verificación manual de la Fase 2 y luego la Fase 3 (Railway).
 
 ---
 
@@ -144,13 +144,16 @@ Dividida en 3 branches: registro y pase web → panel del cajero → panel del d
   logs (sección 5). Ignora tildes y mayúsculas; con 3+ dígitos busca en el celular. Se mandan todos los clientes:
   liviano para un local (cientos o pocos miles); si algún negocio crece mucho, paginar.
 - **Período en la URL** (`?periodo=7d`): no es dato personal y permite recargar o guardar la vista.
+- **`/` redirige a `/panel`** (303, no permanente: si después hay una landing del producto se cambia sin que los
+  navegadores tengan guardada la redirección). **Favicon** = "sello lleno": `favicon.svg` es la fuente; el `.ico`
+  (16/32/48) y el `apple-touch-icon.png` (180, para el panel en la pantalla de inicio del iPhone) se generaron
+  desde la misma figura con un script de un solo uso (sin agregar Pillow).
 
 ### Pendientes y dudas para Bruno
 - **Revisión legal de `/privacidad`** antes de operar con clientes reales (sección 14). Hoy indica "solicítalo
   en el local" para los derechos de eliminación; falta definir si se agrega un correo de contacto.
 - El formulario público no tiene protección CSRF ni rate limiting (no hay sesión que robar; rate limiting es Fase 6).
 - **Rate limiting del login** del panel: hoy no hay límite de intentos. Va en la Fase 6 junto con el del registro.
-- La raíz `/` responde 404 y no hay `favicon.ico`: conviene que `/` redirija a algo útil antes de un pitch.
 - **Antes de cada demo, `seed_demo --reset`**: los datos se generan relativos al día en que se corre (a las
   2 semanas "últimos 7 días" sale casi vacío) y el reset borra los registros de prueba con datos reales.
 - **Verificación manual de la Fase 2** (criterio del CLAUDE.md): registrarse, abrir el pase, escanearlo desde el
