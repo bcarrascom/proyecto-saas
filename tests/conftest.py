@@ -94,6 +94,20 @@ def cajero(db, local) -> UsuarioNegocio:
 
 
 @pytest.fixture
+def dueno(db, local) -> UsuarioNegocio:
+    u = UsuarioNegocio(
+        negocio_id=local.id,
+        email="dueno@barberia.cl",
+        nombre="Rosa",
+        rol="dueno",
+        hash_password=hashear(PASSWORD_CAJERO),
+    )
+    db.add(u)
+    db.commit()
+    return u
+
+
+@pytest.fixture
 def csrf():
     """csrf(navegador, url): abre la página y devuelve el token CSRF de su formulario."""
 
@@ -122,4 +136,11 @@ def entrar(csrf):
 def con_sesion(navegador, cajero, entrar) -> TestClient:
     """Navegador con la sesión del cajero ya iniciada."""
     assert entrar(navegador, cajero.email).status_code == 303
+    return navegador
+
+
+@pytest.fixture
+def con_sesion_dueno(navegador, dueno, entrar) -> TestClient:
+    """Navegador con la sesión del dueño (no combinar con con_sesion: es el mismo navegador)."""
+    assert entrar(navegador, dueno.email).status_code == 303
     return navegador

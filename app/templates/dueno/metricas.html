@@ -1,0 +1,137 @@
+{% extends "panel/base_panel.html" %}
+
+{% block titulo %}Métricas · {{ negocio.nombre }}{% endblock %}
+{% block clase_contenedor %}contenedor--ancho{% endblock %}
+
+{% block panel %}
+{# Un solo selector arriba: todo lo de abajo (cifras, gráfico) usa el mismo período. #}
+<nav class="periodos" aria-label="Período">
+  {% for p in periodos %}
+    <a href="/dueno?periodo={{ p.clave }}" {% if p.clave == r.periodo.clave %}aria-current="true"{% endif %}>
+      {{ p.etiqueta }}
+    </a>
+  {% endfor %}
+</nav>
+
+<section class="metricas" aria-label="Resumen">
+  <article class="metrica">
+    <h2 class="metrica__etiqueta">Visitas</h2>
+    <p class="metrica__valor">{{ r.visitas | miles }}</p>
+    <p class="metrica__detalle">
+      {% if r.visitas_forzadas %}
+        de las cuales {{ r.visitas_forzadas | miles }} {{ "forzada" if r.visitas_forzadas == 1 else "forzadas" }}
+      {% else %}
+        {{ r.periodo.frase }}
+      {% endif %}
+    </p>
+  </article>
+
+  <article class="metrica">
+    <h2 class="metrica__etiqueta">Clientes inscritos</h2>
+    <p class="metrica__valor">{{ r.clientes_inscritos | miles }}</p>
+    <p class="metrica__detalle">
+      {% if r.periodo.dias %}
+        {{ r.clientes_nuevos | miles }} {{ "nuevo" if r.clientes_nuevos == 1 else "nuevos" }} {{ r.periodo.frase }}
+      {% else %}
+        desde el inicio
+      {% endif %}
+    </p>
+  </article>
+
+  <article class="metrica">
+    <h2 class="metrica__etiqueta">Clientes que volvieron</h2>
+    <p class="metrica__valor">{{ r.porcentaje_recurrentes }}%</p>
+    <p class="metrica__detalle">
+      {{ r.clientes_recurrentes | miles }} de {{ r.clientes_inscritos | miles }} con 2 o más visitas
+    </p>
+  </article>
+
+  <article class="metrica">
+    <h2 class="metrica__etiqueta">Premios canjeados</h2>
+    <p class="metrica__valor">{{ r.canjes | miles }}</p>
+    <p class="metrica__detalle">{{ r.periodo.frase }}</p>
+  </article>
+</section>
+
+{# En pantallas anchas (proyector) el gráfico y los cumpleaños van lado a lado. #}
+<div class="dueno-cuerpo">
+<section class="bloque" aria-labelledby="titulo-grafico">
+  <h2 id="titulo-grafico" class="bloque__titulo">
+    Visitas por {{ "semana" if r.serie.agrupacion == "semana" else "día" }}
+  </h2>
+  {% if grafico %}
+    {# Lectura: muestra el detalle de la barra tocada (con el dedo, el mouse o el teclado). #}
+    <p class="grafico__lectura" data-grafico-lectura aria-live="polite">
+      {{ r.visitas | miles }} {{ "visita" if r.visitas == 1 else "visitas" }} {{ r.periodo.frase }}
+    </p>
+    <svg class="grafico" data-grafico viewBox="0 0 {{ grafico.ancho }} {{ grafico.alto }}"
+         role="group" aria-labelledby="titulo-grafico">
+      {% for l in grafico.lineas %}
+        <line class="grafico__guia {% if l.valor == 0 %}grafico__guia--base{% endif %}"
+              x1="{{ grafico.izquierda }}" x2="{{ grafico.derecha }}" y1="{{ l.y }}" y2="{{ l.y }}" />
+        <text class="grafico__eje" x="{{ grafico.izquierda - 6 }}" y="{{ l.y }}"
+              text-anchor="end" dominant-baseline="middle">{{ l.valor }}</text>
+      {% endfor %}
+      {% for b in grafico.barras %}
+        <g class="grafico__barra" data-barra data-detalle="{{ b.detalle }}" tabindex="0"
+           role="img" aria-label="{{ b.detalle }}" style="--i: {{ loop.index0 }}">
+          <rect class="grafico__zona" x="{{ b.zona_x }}" y="{{ grafico.arriba }}"
+                width="{{ b.zona_ancho }}" height="{{ grafico.alto_area }}" />
+          {% if b.alto > 0 %}<path d="{{ b.trazo }}" />{% endif %}
+        </g>
+        {% if b.mostrar_valor %}
+          <text class="grafico__valor" x="{{ b.x }}" y="{{ b.y - 5 }}" text-anchor="middle">{{ b.valor }}</text>
+        {% endif %}
+        {% if b.etiqueta_x %}
+          <text class="grafico__eje" x="{{ b.x }}" y="{{ grafico.alto - 6 }}" text-anchor="middle">{{ b.etiqueta_x }}</text>
+        {% endif %}
+      {% endfor %}
+    </svg>
+    <details class="grafico__tabla">
+      <summary>Ver como tabla</summary>
+      <div class="grafico__tabla-scroll">
+      <table>
+        <thead><tr><th scope="col">{{ "Semana" if r.serie.agrupacion == "semana" else "Día" }}</th><th scope="col">Visitas</th></tr></thead>
+        <tbody>
+          {% for b in grafico.barras | reverse %}
+            <tr><td>{{ b.fecha }}</td><td>{{ b.valor }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </details>
+  {% else %}
+    <p class="vacio">Todavía no hay visitas {{ r.periodo.frase }}.</p>
+  {% endif %}
+</section>
+
+<section class="bloque" aria-labelledby="titulo-cumpleanos">
+  <h2 id="titulo-cumpleanos" class="bloque__titulo">Cumpleaños de {{ MESES[r.hoy.month - 1] }}</h2>
+  {% if r.cumpleanos %}
+    <ul class="cumpleanos">
+      {% for c in r.cumpleanos %}
+        {% set es_hoy = c.cumple_dia == r.hoy.day %}
+        <li class="{% if es_hoy %}es-hoy{% endif %}">
+          <span class="cumpleanos__dia">{{ c.cumple_dia }} {{ MESES_CORTOS[c.cumple_mes - 1] }}</span>
+          <span class="cumpleanos__nombre">
+            {{ c.nombre }}
+            {% if es_hoy %}<span class="insignia">Hoy</span>{% endif %}
+          </span>
+          <span class="cumpleanos__contacto">
+            {%- if c.telefono %}{{ formatear_telefono(c.telefono) }}
+            {%- else %}{% set usuario_email, dominio = c.email.split("@", 1) %}{{ usuario_email }}<wbr>@{{ dominio }}
+            {%- endif -%}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vacio">Nadie de tus clientes cumple años este mes.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dueno.js" defer></script>
+{% endblock %}
