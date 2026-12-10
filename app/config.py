@@ -1,6 +1,6 @@
 from zoneinfo import ZoneInfo
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Solo para desarrollo local: en producción la app no arranca sin una SECRET_KEY real.
@@ -20,6 +20,16 @@ class Settings(BaseSettings):
     base_url: str = "http://localhost:8000"
     database_url: str = "postgresql+psycopg://app:app@localhost:5432/fidelizacion"
     secret_key: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def _con_driver_psycopg(cls, url: str) -> str:
+        # Railway (y la mayoría de los hostings) entrega "postgresql://..." o "postgres://...".
+        # Sin driver explícito SQLAlchemy buscaría psycopg2, que no usamos: se fuerza psycopg 3.
+        for prefijo in ("postgres://", "postgresql://"):
+            if url.startswith(prefijo):
+                return "postgresql+psycopg://" + url.removeprefix(prefijo)
+        return url
 
     @model_validator(mode="after")
     def _secret_key_en_produccion(self):
