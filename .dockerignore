@@ -1,0 +1,34 @@
+# Secretos: nunca dentro de la imagen (en Railway van como variables de entorno).
+.env
+.env.*
+secrets/
+*.p12
+*.pem
+*.key
+*.pfx
+*.cer
+*.csr
+*.mobileprovision
+*-sa.json
+google-sa*.json
+service-account*.json
+
+# Entorno local y herramientas
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+pgdata/
+.git/
+.github/
+.idea/
+.vscode/
+
+# No se usan en producción
+tests/
+CLAUDE.md

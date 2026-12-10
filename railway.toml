@@ -1,0 +1,15 @@
+# Configuración de Railway como código: tiene prioridad sobre lo que se elija en el panel.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+# Corre antes de cambiar a la versión nueva. Si la migración falla, el deploy se cancela
+# y sigue funcionando la versión anterior.
+preDeployCommand = ["python -m alembic upgrade head"]
+# Railway espera a que responda 200 antes de dirigir tráfico a la versión nueva.
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
