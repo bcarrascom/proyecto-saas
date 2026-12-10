@@ -23,6 +23,8 @@ COPY . .
 RUN useradd --create-home --uid 1000 app
 USER app
 
-# Railway define PORT. --proxy-headers: Railway termina el HTTPS y reenvía la petición;
-# así la app ve el esquema y la IP reales. Solo el proxy de Railway llega al contenedor.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'"]
+# Railway define PORT. --host '' abre un socket IPv4 y otro IPv6: el healthcheck de Railway
+# llega por IPv6 y el tráfico público por IPv4 (con 0.0.0.0 falla el healthcheck; con :: Python
+# escucha solo IPv6). --proxy-headers: Railway termina el HTTPS y reenvía la petición; así la app
+# ve el esquema y la IP reales. Solo el proxy de Railway llega al contenedor.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host '' --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'"]
