@@ -43,6 +43,7 @@ Usuarios demo (creados por `seed_demo`): `barbero@barberia-demo.cl` (staff) y `d
 ```bash
 uv run python -m scripts.seed_demo --reset --password <clave>
 ```
+Para un pitch con la URL de producción, seguir [PITCH.md](PITCH.md).
 
 ### Probar desde el teléfono (túnel HTTPS)
 La cámara del navegador **solo funciona con HTTPS**, así que el escáner del panel necesita un túnel
@@ -86,8 +87,59 @@ uv run python -m scripts.crear_usuario_negocio --negocio barberia-juan \
 uv run python -m scripts.seed_demo --reset
 ```
 
-### Producción
-`SECRET_KEY` es obligatoria con `ENV=production` (mínimo 32 caracteres; firma las cookies de sesión):
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(48))"
+## Producción (Railway)
+
+URL: `https://proyecto-saas-production-31cc57a5.up.railway.app`. Cada merge a `main` se despliega solo.
+
+### Cómo está configurado
+Railway construye el `Dockerfile` de la raíz. La configuración vive en el dashboard (no en `railway.toml`:
+Railway ya no lo aplica en servicios nuevos). Para rehacerla desde cero:
+
+1. **Proyecto** → "Deploy from GitHub repo" con este repo. La GitHub App de Railway, con acceso solo a este repo.
+2. **Postgres**: "+ Create" → Database → PostgreSQL, en el mismo proyecto.
+3. **Variables** del servicio web:
+   | Variable | Valor |
+   |---|---|
+   | `ENV` | `production` |
+   | `SECRET_KEY` | generada con `python -c "import secrets; print(secrets.token_urlsafe(48))"` (obligatoria en producción, mínimo 32 caracteres; firma las cookies de sesión) |
+   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referencia; Railway pone el valor. La app convierte `postgresql://` a `postgresql+psycopg://`) |
+   | `BASE_URL` | la URL pública, con `https://` y sin `/` al final |
+   | `PORT` | `8080` |
+4. **Settings → Networking**: "Generate Domain" apuntando al puerto `8080`.
+5. **Settings → Deploy**:
+   - Pre-deploy Command: `python -m alembic upgrade head` (si la migración falla, el deploy se cancela y
+     sigue corriendo la versión anterior).
+   - Custom Start Command: **vacío** (se usa el `CMD` del Dockerfile). Ojo: no confundirlo con el pre-deploy.
+   - Healthcheck Path: `/health`. Restart Policy: On Failure.
+6. **Settings → Source**: branch `main` con auto deploy activado.
+
+Nunca mostrar ni mandar en capturas el valor de `SECRET_KEY` ni la URL de la base (`railway variables`
+los imprime).
+
+### CLI de Railway
+Una vez por PC (PowerShell, en la carpeta del proyecto):
+```powershell
+npm i -g @railway/cli
+railway login
+railway link                       # elegir el proyecto, el entorno production y el servicio web
+ssh-keygen -t ed25519              # si no existe ~/.ssh/id_ed25519
+railway ssh keys add               # registra la llave pública para usar railway ssh
 ```
+Uso diario:
+```powershell
+railway logs                       # logs del deploy activo
+railway ssh python -m scripts.seed_demo --reset --password <clave>
+railway ssh                        # shell dentro del contenedor (para los scripts que piden datos)
+```
+
+### Agregar un negocio en producción
+1. El logo va por git: guardarlo como `assets/negocios/{slug}/logo.png`, commit, PR y merge (el deploy lo publica).
+   No usar `--logo` dentro de Railway: el disco del contenedor se borra en cada deploy.
+2. En `railway ssh` (shell interactiva, porque `crear_usuario_negocio` pide la contraseña por teclado):
+   ```bash
+   python -m scripts.crear_negocio --slug barberia-juan --nombre "Barbería Juan" \
+       --sellos 10 --premio "Corte gratis" --color-fondo "#1F2937"
+   python -m scripts.crear_usuario_negocio --negocio barberia-juan \
+       --email juan@correo.cl --nombre "Juan" --rol dueno
+   ```
+3. El QR del local apunta a `<BASE_URL>/n/barberia-juan`.

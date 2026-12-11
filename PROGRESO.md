@@ -1,7 +1,7 @@
 # PROGRESO
 
-## Estado: Fase 2 ✅ completa y verificada.
-Siguiente: Fase 3 (deploy en Railway).
+## Estado: Fase 3 ✅ completa y verificada. Ya se puede hacer pitch (checklist en `PITCH.md`).
+Siguiente: Fase 4 (Google Wallet).
 
 ---
 
@@ -156,6 +156,7 @@ Dividida en 3 branches: registro y pase web → panel del cajero → panel del d
 - **Rate limiting del login** del panel: hoy no hay límite de intentos. Va en la Fase 6 junto con el del registro.
 - **Antes de cada demo, `seed_demo --reset`**: los datos se generan relativos al día en que se corre (a las
   2 semanas "últimos 7 días" sale casi vacío) y el reset borra los registros de prueba con datos reales.
+  Para pitch con producción: `PITCH.md`.
 
 ### Verificación manual de la fase ✅ (28-11-2026)
 Bruno hizo las 13 pruebas con el PC como cliente y un iPhone como cajero/dueño, por un túnel de Cloudflare:
@@ -176,10 +177,64 @@ Todas pasaron.
 ### Notas
 - En Windows, `uvicorn --reload` puede colgarse al recargar si hay páginas con polling abiertas:
   usar `--timeout-graceful-shutdown 2` (ver README).
-- **Fase 3**: `zoneinfo` necesita la base de zonas horarias (`America/Santiago`). En Windows viene con el
-  paquete `tzdata` (dependencia indirecta); verificar que la imagen Linux de Railway la tenga (o agregar `tzdata`).
+- `zoneinfo` necesita la base de zonas horarias (`America/Santiago`). En Windows viene con el paquete `tzdata`
+  (dependencia indirecta, solo `win32` en `uv.lock`); en la imagen de producción la trae Debian (ver Fase 3).
 - En este Windows, `uv run <herramienta>` falla con "uv trampoline failed to canonicalize script path":
   usar `uv run python -m <herramienta>` (el README ya usa esa forma).
 - ngrok: usar `ngrok http 127.0.0.1:8000` (con `8000` a secas intenta IPv6 y falla con `ERR_NGROK_8012`).
 - `cloudflared`: si `winget install --id Cloudflare.cloudflared` se cancela (pide permisos de administrador), usar el
   `.exe` suelto del release oficial en `%USERPROFILE%\herramientas\` (ver README).
+
+## Fase 3 — Deploy en Railway ✅
+URL: `https://proyecto-saas-production-31cc57a5.up.railway.app`. Configuración paso a paso en el README
+("Producción (Railway)"); checklist de pitch en `PITCH.md`.
+
+### Hecho (PRs #8 y #9)
+- **`Dockerfile`**: `python:3.12-slim` + `uv` (versión fija) con `uv sync --frozen --no-dev`, usuario sin
+  privilegios (`app`), `PYTHONUNBUFFERED=1` para que los logs salgan al instante (una línea por petición).
+- **`.dockerignore`**: deja fuera secretos (`.env`, `secrets/`, llaves y certificados), `.git`, tests y `CLAUDE.md`.
+- **`DATABASE_URL`**: `app/config.py` convierte `postgresql://` y `postgres://` (lo que entrega Railway) a
+  `postgresql+psycopg://`, con tests en `tests/test_config.py`.
+- **Railway**: servicio web + Postgres; migraciones como pre-deploy (`python -m alembic upgrade head`),
+  healthcheck en `/health`, auto deploy desde `main`. `seed_demo` cargado con `railway ssh`.
+- **Tests**: 244 en verde. Antes del primer deploy se probó la imagen en local: migración desde una base vacía
+  con URL `postgresql://`, `seed_demo` dentro del contenedor y el flujo completo (13 pasos) por HTTP.
+
+### Decisiones (y por qué)
+- **Sin el paquete `tzdata`** (decidido por Bruno: lo más seguro de funcionar): se verificó que `python:3.12-slim`
+  trae la base de zonas horarias de Debian y que `America/Santiago` funciona dentro de la imagen. Si se cambia
+  la imagen base, volver a revisarlo (comentario en el `Dockerfile`).
+- **Configuración en el dashboard y no en `railway.toml`**: Railway no aplica Config as Code en servicios nuevos
+  y deja de leer `railway.toml` el 2027-01-01; el reemplazo (`.railway/railway.ts`) exige npm/TypeScript.
+  Se borró el archivo para que no aparente configurar algo; los pasos quedaron en el README.
+- **`uvicorn --host ''`**: abre un socket IPv4 y otro IPv6. Railway hace el healthcheck por IPv6, y `--host ::`
+  en asyncio escucha solo IPv6 (deja fuera IPv4).
+- **`--proxy-headers --forwarded-allow-ips '*'`**: el proxy de Railway termina el HTTPS; así las redirecciones
+  salen con `https://` y la cookie `Secure` funciona. Solo el proxy de Railway llega al contenedor.
+- **Migración como pre-deploy**: si falla, el deploy se cancela y sigue la versión anterior (nunca queda la app
+  nueva con la base vieja).
+- **Logos por git** (decidido por Bruno): `assets/negocios/{slug}/logo.png` en el repo. El disco del contenedor
+  se borra en cada deploy; un volumen o un bucket sería un servicio más que mantener (y pagar).
+- **Demo en un negocio separado** (`barberia-demo`, decidido por Bruno): `seed_demo` solo toca ese slug, así
+  que regenerarlo antes de un pitch no afecta a los negocios reales.
+
+### Lecciones del deploy
+- El primer deploy falló el healthcheck porque `python -m alembic upgrade head` quedó en "Custom Start Command"
+  en vez de "Pre-deploy Command": el contenedor migraba y terminaba, uvicorn nunca arrancaba. El manifest del
+  deploy (`railway deployment list --json` / GraphQL) muestra qué comandos usó realmente.
+- "Auto deploy unavailable / Could not load branches" = falta instalar o dar acceso a la GitHub App de Railway.
+
+### Verificación manual de la fase ✅ (10-12-2026)
+Bruno repitió las 13 pruebas de la Fase 2 contra la URL de Railway con el teléfono en datos móviles (fuera de su
+red): login, métricas, registro, escaneo, sello en vivo en el pase, métricas y lista de clientes, búsqueda,
+restricción del `staff` y el QR de "Mostrar QR del pase" apuntando a la URL de producción. Todas pasaron.
+
+### Pendientes para Bruno
+- **Plan de Railway**: el trial dura 30 días o 5 USD; antes de que termine, pasar a Hobby (~5 USD/mes)
+  o el servicio se detiene.
+- **Dominio definitivo** antes de imprimir QR para locales reales (Fase 6) y antes de configurar Google (Fase 4)
+  o emitir pases de Apple (5b): los QR impresos, los `origins` del JWT de Google y el `webServiceURL` de los
+  pases de Apple quedan atados a `BASE_URL`. Cambiarlo = nueva variable `BASE_URL` + dominio en Networking.
+- **Backup de la base** (Fase 6): documentar cómo respaldar y restaurar el Postgres de Railway.
+- Base local `prueba_deploy` (de la prueba de la imagen): se puede borrar con
+  `docker compose exec db psql -U app -d fidelizacion -c "DROP DATABASE prueba_deploy"`.
