@@ -114,7 +114,7 @@ Railway ya no lo aplica en servicios nuevos). Para rehacerla desde cero:
 6. **Settings → Source**: branch `main` con auto deploy activado.
 
 Nunca mostrar ni mandar en capturas el valor de `SECRET_KEY` ni la URL de la base (`railway variables`
-los imprime).
+los imprime). Inventario de todas las claves y cuándo se usa cada una: [CREDENCIALES.md](CREDENCIALES.md).
 
 ### CLI de Railway
 Una vez por PC (PowerShell, en la carpeta del proyecto):
