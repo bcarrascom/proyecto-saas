@@ -1,7 +1,39 @@
 # PROGRESO
 
 ## Estado: Fase 3 ✅ completa y verificada. Ya se puede hacer pitch (checklist en `PITCH.md`).
-Siguiente: Fase 4 (Google Wallet).
+Siguiente: Fase 3b (roles y servicios por sello), después Fase 4 (Google Wallet).
+
+## Hoja de ruta (acordada el 22-12-2026, tras mostrar el producto al socio)
+Plan del negocio: terminar la v1 → 2 o 3 clientes → formalizar marca (nombre, identidad, dominio) → crecer.
+
+1. **Fase 3b — Roles y servicios por sello** (sin costo):
+   - `feature/roles`: tres roles con jerarquía, empleado < administrador < dueño.
+   - `feature/servicios-por-sello`: el dueño define una lista de servicios y el cajero elige uno al sellar
+     (historial y métricas por servicio).
+   - `feature/gestion-usuarios`: el dueño administra a sus trabajadores desde el panel y cada uno puede
+     cambiar su clave.
+2. **Fase 4 — Google Wallet.**
+3. **Lo indispensable de la Fase 6 para el primer cliente:** QR imprimible, rate limiting, revisión legal de
+   `/privacidad` y backups.
+4. **Fase 5a** (código de Apple, gratis) → **5b** (99 USD, cuando un cliente confirmado lo justifique).
+5. **Contacto a cambio de premios:** recolectar correo, teléfono o cumpleaños a cambio de un sello o premio,
+   usando el pase como canal gratuito.
+6. **Con 2 o 3 clientes:** marca, dominio, landing informativa y colores automáticos desde el logo.
+7. **Futuro:** alta automática de locales con pago, envío de WhatsApp/SMS, IA para diseñar tarjetas y precios
+   en los servicios para estadísticas.
+
+### Decisiones (y por qué)
+- **Pagos:** el socio pone los gastos iniciales y después se pagan a medias. Todos los pagos (Railway Hobby,
+  Apple, dominio) quedan para justo antes de entregar al primer cliente.
+- **Servicios sin precios ni categorías:** con precios e inventario sería un sistema de caja (fuera del MVP).
+  Los precios pueden volver más adelante, solo para estadísticas.
+- **Tres roles con jerarquía** en vez de permisos sueltos por usuario: es simple de entender para un local y
+  deja espacio para funciones futuras. El dueño asigna los roles.
+- **Dominio después de la marca.** Mientras tanto, los QR apuntan a la URL de Railway. Al tener dominio propio
+  se agrega al mismo servicio sin quitar el de Railway, así los QR y pases ya emitidos siguen funcionando.
+- **Enviar WhatsApp o SMS queda para el futuro:** es pagado y es marketing, lo que exige un consentimiento
+  distinto del de fidelización. Duda legal para Bruno: qué cambia con la Ley 21.719 (vigente desde diciembre
+  de 2026) para el registro y para las promociones.
 
 ---
 
