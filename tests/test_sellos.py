@@ -36,7 +36,7 @@ def crear_negocio(db, slug="barberia", sellos_para_premio=3, minutos=60) -> Nego
 
 def crear_usuario(db, negocio, email="staff@test.cl") -> UsuarioNegocio:
     usuario = UsuarioNegocio(
-        negocio_id=negocio.id, email=email, hash_password="x", nombre="Staff", rol="staff"
+        negocio_id=negocio.id, email=email, hash_password="x", nombre="Staff", rol="empleado"
     )
     db.add(usuario)
     db.commit()

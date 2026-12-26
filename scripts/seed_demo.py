@@ -95,8 +95,11 @@ def sembrar(
     dueno = crear_usuario_negocio(
         db, SLUG, "dueno@barberia-demo.cl", "Don Carlos", "dueno", password
     )
+    encargado = crear_usuario_negocio(
+        db, SLUG, "encargado@barberia-demo.cl", "Marcela", "administrador", password
+    )
     barbero = crear_usuario_negocio(
-        db, SLUG, "barbero@barberia-demo.cl", "Kevin", "staff", password
+        db, SLUG, "barbero@barberia-demo.cl", "Kevin", "empleado", password
     )
 
     # Cumpleaños este mes para algunos clientes, para que la lista del panel no salga vacía.
@@ -115,7 +118,9 @@ def sembrar(
         db.commit()
 
         for momento in visitas:
-            usuario = barbero if rng.random() < 0.8 else dueno
+            # Un solo número al azar (no dos): la misma semilla sigue dando el mismo historial.
+            azar = rng.random()
+            usuario = barbero if azar < 0.8 else encargado if azar < 0.9 else dueno
             if sellos.premio_disponible(cliente):
                 sellos.canjear(db, cliente.id, usuario, ahora=momento)
                 continue
@@ -271,9 +276,10 @@ def main(argv: list[str] | None = None) -> int:
         f"Barbería Demo lista: {r.clientes} clientes, {r.sellos} sellos, "
         f"{r.ajustes} forzados, {r.canjes} canjes, {r.cumpleanos_mes} cumpleaños este mes."
     )
-    print("Usuarios del panel (clave para ambos):")
-    print("  dueno@barberia-demo.cl   (dueño)")
-    print("  barbero@barberia-demo.cl (staff)")
+    print("Usuarios del panel (misma clave para los tres):")
+    print("  dueno@barberia-demo.cl     (dueño)")
+    print("  encargado@barberia-demo.cl (administrador)")
+    print("  barbero@barberia-demo.cl   (empleado)")
     print(f"  clave: {r.password}")
     return 0
 

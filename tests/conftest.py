@@ -85,7 +85,21 @@ def cajero(db, local) -> UsuarioNegocio:
         negocio_id=local.id,
         email="cajero@barberia.cl",
         nombre="Pedro",
-        rol="staff",
+        rol="empleado",
+        hash_password=hashear(PASSWORD_CAJERO),
+    )
+    db.add(u)
+    db.commit()
+    return u
+
+
+@pytest.fixture
+def encargado(db, local) -> UsuarioNegocio:
+    u = UsuarioNegocio(
+        negocio_id=local.id,
+        email="encargado@barberia.cl",
+        nombre="Marcela",
+        rol="administrador",
         hash_password=hashear(PASSWORD_CAJERO),
     )
     db.add(u)
@@ -143,4 +157,11 @@ def con_sesion(navegador, cajero, entrar) -> TestClient:
 def con_sesion_dueno(navegador, dueno, entrar) -> TestClient:
     """Navegador con la sesión del dueño (no combinar con con_sesion: es el mismo navegador)."""
     assert entrar(navegador, dueno.email).status_code == 303
+    return navegador
+
+
+@pytest.fixture
+def con_sesion_encargado(navegador, encargado, entrar) -> TestClient:
+    """Navegador con la sesión del administrador ya iniciada."""
+    assert entrar(navegador, encargado.email).status_code == 303
     return navegador

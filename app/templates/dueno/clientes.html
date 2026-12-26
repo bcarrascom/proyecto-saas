@@ -5,6 +5,7 @@
 {% block clase_contenedor %}contenedor--ancho{% endblock %}
 
 {% block panel %}
+{% set contacto_completo = puede(usuario, "ver_contacto_completo") %}
 <section class="bloque lista-clientes">
   <div class="lista-clientes__cabecera">
     <h1 class="bloque__titulo">Clientes</h1>
@@ -24,9 +25,14 @@
     <ul class="clientes" data-lista>
       {% for f in filas %}
         {% set c = f.cliente %}
-        {# data-buscar / data-digitos: el mismo texto que ya se ve en la fila, normalizado para el filtro. #}
+        {# data-buscar / data-digitos: el mismo texto que ya se ve en la fila, normalizado para el filtro.
+           Con el contacto oculto, solo el nombre y los 4 dígitos visibles (no se filtra lo que no se ve). #}
+        {% if contacto_completo %}
         <li data-buscar="{{ para_buscar(c.nombre ~ ' ' ~ (c.email or '')) }}"
             data-digitos="{{ (c.telefono or '') | replace('+', '') }}">
+        {% else %}
+        <li data-buscar="{{ para_buscar(c.nombre) }}" data-digitos="{{ (c.telefono or '')[-4:] }}">
+        {% endif %}
           <a class="cliente-fila" href="/panel/cliente/{{ c.serial }}">
             <span class="cliente-fila__nombre">
               {{ c.nombre }}
@@ -35,7 +41,7 @@
             <span class="cliente-fila__sellos">
               <strong>{{ c.sellos_actuales }}</strong>/{{ negocio.sellos_para_premio }} sellos
             </span>
-            <span class="cliente-fila__contacto">{{ contacto(c) }}</span>
+            <span class="cliente-fila__contacto">{{ contacto(c, contacto_completo) }}</span>
             <span class="cliente-fila__visita">
               {% if f.visitas %}
                 {{ f.visitas | miles }} {{ "visita" if f.visitas == 1 else "visitas" }} · última: {{ hace(f.ultima_visita) }}

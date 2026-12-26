@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import func, select
 
-from app.models import Cliente, Negocio, Transaccion
+from app.models import Cliente, Negocio, Transaccion, UsuarioNegocio
 from scripts import seed_demo
 from scripts.crear_negocio import crear_negocio
 
@@ -25,6 +25,17 @@ def test_seed_deja_datos_para_mostrar(demo):
     assert demo.canjes >= 1
     assert demo.ajustes >= 1
     assert demo.cumpleanos_mes >= 7
+
+
+def test_un_usuario_demo_por_rol_y_todos_registran_visitas(db, demo):
+    usuarios = {u.email: u.rol for u in db.scalars(select(UsuarioNegocio))}
+    assert usuarios == {
+        "dueno@barberia-demo.cl": "dueno",
+        "encargado@barberia-demo.cl": "administrador",
+        "barbero@barberia-demo.cl": "empleado",
+    }
+    quienes = set(db.scalars(select(Transaccion.usuario_negocio_id).distinct()))
+    assert len(quienes) == 3
 
 
 def test_historial_dentro_del_periodo_y_en_horario(db, demo):

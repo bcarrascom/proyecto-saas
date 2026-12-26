@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import ZONA_CHILE
 from app.db import SesionBD
 from app.models import UsuarioNegocio
+from app.permisos import puede
 
 _hasher = PasswordHasher()
 
@@ -38,8 +39,9 @@ class CsrfInvalido(Exception):
     """El formulario no trae el token CSRF de la sesión: main.py responde 403."""
 
 
-class SoloDueno(Exception):
-    """Un usuario 'staff' quiso entrar al panel del dueño: main.py lo devuelve al escáner."""
+class SinPermiso(Exception):
+    """El usuario no tiene el permiso de la página (ej. un empleado en métricas): main.py lo
+    devuelve al escáner."""
 
 
 # --- contraseñas ---
@@ -143,14 +145,19 @@ def usuario_actual(request: Request, db: SesionBD) -> UsuarioNegocio:
 UsuarioActual = Annotated[UsuarioNegocio, Depends(usuario_actual)]
 
 
-def dueno_actual(usuario: UsuarioActual) -> UsuarioNegocio:
-    """Como usuario_actual, pero solo para el rol 'dueno' (métricas y datos de clientes)."""
-    if usuario.rol != "dueno":
-        raise SoloDueno()
-    return usuario
+def con_permiso(permiso: str):
+    """Dependencia: como usuario_actual, pero exige un permiso (ver app/permisos.py)."""
+
+    def _usuario_con_permiso(usuario: UsuarioActual) -> UsuarioNegocio:
+        if not puede(usuario, permiso):
+            raise SinPermiso()
+        return usuario
+
+    return _usuario_con_permiso
 
 
-DuenoActual = Annotated[UsuarioNegocio, Depends(dueno_actual)]
+# Métricas y lista de clientes (por defecto, desde administrador).
+PuedeVerMetricas = Annotated[UsuarioNegocio, Depends(con_permiso("ver_metricas"))]
 
 
 # --- CSRF ---

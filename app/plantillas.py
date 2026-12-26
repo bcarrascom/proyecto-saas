@@ -11,6 +11,7 @@ from markupsafe import Markup
 from app.auth import token_csrf
 from app.config import ZONA_CHILE
 from app.models import Negocio
+from app.permisos import puede
 
 DIR_APP = Path(__file__).resolve().parent
 DIR_STATIC = DIR_APP / "static"
@@ -68,7 +69,7 @@ def ocultar_email(email: str | None) -> str | None:
 
 
 def formatear_telefono(telefono: str | None) -> str | None:
-    """'+56912345678' → '+56 9 1234 5678' (completo: solo lo ve el dueño)."""
+    """'+56912345678' → '+56 9 1234 5678' (completo: solo con el permiso ver_contacto_completo)."""
     if not telefono:
         return None
     if len(telefono) == 12 and telefono.startswith("+569"):
@@ -113,6 +114,7 @@ templates.env.globals.update(
     iniciales=iniciales,
     columnas_sellos=columnas_sellos,
     csrf=token_csrf,
+    puede=puede,
     ocultar_telefono=ocultar_telefono,
     ocultar_email=ocultar_email,
     formatear_telefono=formatear_telefono,
