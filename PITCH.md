@@ -3,8 +3,9 @@
 URL de producción: `https://proyecto-saas-production-31cc57a5.up.railway.app` (si cambia el dominio,
 actualizar este archivo y regenerar el QR de la diapositiva).
 
-Usuarios demo: `dueno@barberia-demo.cl` (dueño) y `barbero@barberia-demo.cl` (cajero), ambos con la clave
-que se pase a `seed_demo --password`.
+Usuarios demo, uno por rol y los tres con la clave que se pase a `seed_demo --password`:
+`dueno@barberia-demo.cl` (dueño), `encargado@barberia-demo.cl` (administrador: ve métricas y clientes)
+y `barbero@barberia-demo.cl` (empleado: solo escanea, sella y canjea).
 
 Los comandos `railway ...` se corren en PowerShell, desde la carpeta del proyecto (ahí quedó el `railway link`).
 
@@ -54,7 +55,9 @@ Los comandos `railway ...` se corren en PowerShell, desde la carpeta del proyect
    En unos 4 segundos el sello aparece solo en la tarjeta proyectada.
 3. **Métricas:** cambiar a `/dueno`: visitas e inscritos subieron en 1, gráfico por día, recurrentes,
    cumpleaños del mes y la lista de clientes.
-4. **Lo que viene:** la misma tarjeta en Google Wallet y Apple Wallet, con actualización automática.
+4. **Roles (opcional, si preguntan por los trabajadores):** entrar como `barbero@` muestra que el empleado
+   no ve métricas ni el contacto completo; cada local puede ajustar qué ve cada rol.
+5. **Lo que viene:** la misma tarjeta en Google Wallet y Apple Wallet, con actualización automática.
    Decirlo como próximo paso, no como algo que ya funciona.
 
 Si un voluntario se registra, usa sus datos reales: que acepte el consentimiento sabiendo que se borran

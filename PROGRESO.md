@@ -1,7 +1,7 @@
 # PROGRESO
 
-## Estado: Fase 3 ✅ completa y verificada. Ya se puede hacer pitch (checklist en `PITCH.md`).
-Siguiente: Fase 3b (roles y servicios por sello), después Fase 4 (Google Wallet).
+## Estado: Fase 3b en curso — parte 1/3 (roles) lista, falta la verificación manual.
+Siguiente: `feature/servicios-por-sello`. Se puede hacer pitch (checklist en `PITCH.md`).
 
 ## Hoja de ruta (acordada el 22-12-2026, tras mostrar el producto al socio)
 Plan del negocio: terminar la v1 → 2 o 3 clientes → formalizar marca (nombre, identidad, dominio) → crecer.
@@ -270,3 +270,33 @@ restricción del `staff` y el QR de "Mostrar QR del pase" apuntando a la URL de 
 - **Backup de la base** (Fase 6): documentar cómo respaldar y restaurar el Postgres de Railway.
 - Base local `prueba_deploy` (de la prueba de la imagen): se puede borrar con
   `docker compose exec db psql -U app -d fidelizacion -c "DROP DATABASE prueba_deploy"`.
+
+## Fase 3b — Roles y servicios por sello (en curso)
+
+### Parte 1/3 — Roles con jerarquía (`feature/roles`)
+- **`app/permisos.py`**: roles `empleado` < `administrador` < `dueno` y permisos con nombre, cada uno con su rol
+  mínimo por defecto. `puede(usuario, permiso)` es la única pregunta que hace el resto del código.
+- **Migración `0002`**: `staff` → `empleado` (la columna `rol` crece a 20 caracteres) y `negocios.permisos`
+  (JSONB, NULL = valores por defecto). Reversible.
+- **Panel**: métricas y clientes exigen `ver_metricas` (por defecto, desde administrador); "Forzar sello" y
+  "Canjear" se revisan en el servidor; la ficha oculta los botones que el rol no puede usar y lo explica;
+  contacto completo con `ver_contacto_completo`.
+- **Scripts**: `crear_negocio --permiso permiso=rol` (repetible), `crear_usuario_negocio` con los 3 roles,
+  `seed_demo` con un usuario por rol (nuevo: `encargado@barberia-demo.cl`, administrador).
+- **Tests**: 291 en verde (47 nuevos: tabla de permisos completa, ajustes por negocio, migración en ambos
+  sentidos con datos, lo que ve cada rol, formularios armados a mano).
+
+### Decisiones (y por qué)
+- **Permisos con nombre y no preguntas por rol** (pedido de Bruno: cada negocio puede tener reglas distintas).
+  Un ajuste solo cambia desde qué rol vale un permiso: la jerarquía se mantiene y sigue siendo fácil de explicar
+  a un local. Los ajustes los configura Bruno por CLI; una pantalla para el dueño queda para cuando un local lo pida.
+- **`gestionar_usuarios` es fijo del dueño**: si se pudiera bajar, un administrador podría darse cualquier rol.
+- **Un ajuste inválido en la BD se ignora** (vale el por defecto) además de validarse al guardar: una fila mala
+  nunca abre permisos ni rompe el panel.
+- **Revertir la migración baja al administrador a `staff`**: nadie gana permisos por volver a una versión anterior.
+- **La ruta `/dueno` se mantiene** aunque ahora también entre el administrador: cambiarla rompería enlaces
+  guardados y no le aporta nada al usuario.
+- **Sin el permiso de contacto, la lista de clientes tampoco lo filtra**: el buscador solo usa el nombre y los
+  4 dígitos visibles (si no, el teléfono completo quedaría escondido en el HTML).
+- **El seed usa un solo número al azar para elegir quién registra cada visita**: la misma semilla sigue dando el
+  mismo historial.
