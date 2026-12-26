@@ -29,14 +29,32 @@ consultando el servidor.
 | `/n/{slug}` | Cliente final: registro (se llega con el QR impreso en el local). Ej. `/n/barberia-demo` |
 | `/p/{serial}` | Cliente final: su pase web |
 | `/panel` | Cajero y dueño: login, escáner QR, búsqueda, sumar sello y canjear |
-| `/dueno` | Solo dueño: métricas del negocio (`?periodo=7d`, `30d` o `todo`) y cumpleaños del mes |
-| `/dueno/clientes` | Solo dueño: lista de clientes con contacto, sellos y última visita |
+| `/dueno` | Dueño y administrador (permiso `ver_metricas`): métricas del negocio (`?periodo=7d`, `30d` o `todo`) y cumpleaños del mes |
+| `/dueno/clientes` | Dueño y administrador (permiso `ver_metricas`): lista de clientes con contacto, sellos y última visita |
 | `/health` | Chequeo de salud |
 
 La raíz `/` redirige a `/panel` (los clientes finales entran por el QR del local a `/n/{slug}`).
 
-Usuarios demo (creados por `seed_demo`): `barbero@barberia-demo.cl` (staff) y `dueno@barberia-demo.cl`
-(dueño), con la clave de `--password` (si se omite, la genera y la muestra al terminar).
+Usuarios demo (creados por `seed_demo`, uno por rol): `barbero@barberia-demo.cl` (empleado),
+`encargado@barberia-demo.cl` (administrador) y `dueno@barberia-demo.cl` (dueño), los tres con la clave de
+`--password` (si se omite, la genera y la muestra al terminar).
+
+### Roles y permisos
+Tres roles con jerarquía: **empleado < administrador < dueño** (cada uno tiene todo lo del anterior).
+El código pregunta por permisos, no por roles (`app/permisos.py`). Valores por defecto:
+
+| Permiso | Desde |
+|---|---|
+| `sumar_sello`, `forzar_sello`, `canjear` | empleado |
+| `ver_contacto_completo`, `ver_metricas`, `ver_historial`, `editar_servicios` | administrador |
+| `gestionar_usuarios` | dueño (fijo: no se puede cambiar por negocio) |
+
+Cada negocio puede cambiar desde qué rol vale un permiso (se guarda en `negocios.permisos`):
+```bash
+uv run python -m scripts.crear_negocio --slug barberia-juan --actualizar \
+    --permiso forzar_sello=administrador --permiso canjear=administrador
+```
+Volver a poner el rol por defecto (ej. `--permiso forzar_sello=empleado`) quita el ajuste.
 
 **Antes de una demo**, regenerar los datos: el historial se crea relativo al día en que se corre el script
 (con días de antigüedad, "últimos 7 días" sale casi vacío) y `--reset` borra también los registros de prueba.
@@ -83,7 +101,7 @@ Safari del iPhone puede quedar en blanco (sí funciona en Android y en el PC).
 uv run python -m scripts.crear_negocio --slug barberia-juan --nombre "Barbería Juan" \
     --sellos 10 --premio "Corte gratis" --color-fondo "#1F2937" [--logo logo.png]
 uv run python -m scripts.crear_usuario_negocio --negocio barberia-juan \
-    --email juan@correo.cl --nombre "Juan" --rol dueno
+    --email juan@correo.cl --nombre "Juan" --rol dueno     # empleado | administrador | dueno
 uv run python -m scripts.seed_demo --reset
 ```
 

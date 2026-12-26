@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {# Base de las pantallas del panel con sesión iniciada: barra con el negocio y "Salir".
-   El dueño ve además el menú para pasar del escáner a las métricas. #}
+   Quien puede ver métricas (por defecto, administrador y dueño) ve además el menú. #}
 
 {% block titulo %}Panel · {{ negocio.nombre }}{% endblock %}
 
@@ -17,7 +17,7 @@
     <button class="boton-chico" type="submit">Salir</button>
   </form>
 </header>
-{% if usuario.rol == "dueno" %}
+{% if puede(usuario, "ver_metricas") %}
 <nav class="menu-panel" aria-label="Secciones del panel">
   {% for clave, url, texto in [
      ("escaner", "/panel", "Escanear"),

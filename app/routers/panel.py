@@ -19,6 +19,7 @@ from app.auth import (
 from app.config import settings
 from app.db import SesionBD
 from app.models import Cliente, UsuarioNegocio
+from app.permisos import puede
 from app.plantillas import SIN_CACHE, qr_svg, templates
 from app.services import sellos
 from app.services.clientes import buscar_existente, normalizar_email, normalizar_telefono
@@ -157,6 +158,12 @@ def _a_ficha(cliente: Cliente) -> RedirectResponse:
     return RedirectResponse(f"/panel/cliente/{cliente.serial}", status_code=303)
 
 
+def _sin_permiso(request: Request, cliente: Cliente, accion: str) -> RedirectResponse:
+    # La ficha ya no muestra el botón; esto cubre un formulario viejo o armado a mano.
+    _avisar(request, cliente, "error", f"No se {accion}", "Tu rol no tiene permiso para hacerlo.")
+    return _a_ficha(cliente)
+
+
 @router.get("/cliente/{serial}", response_class=HTMLResponse)
 def ficha(request: Request, serial: str, db: SesionBD, usuario: UsuarioActual):
     cliente = _cliente_del_negocio(db, usuario, serial)
@@ -196,8 +203,11 @@ def sumar_sello(
     cliente = _cliente_del_negocio(db, usuario, serial)
     if cliente is None:
         return _no_encontrado(request, usuario)
+    forzado = forzar == "si"
+    if not puede(usuario, "forzar_sello" if forzado else "sumar_sello"):
+        return _sin_permiso(request, cliente, "sumó el sello")
     try:
-        transaccion = sellos.sumar_sello(db, cliente.id, usuario, forzar=forzar == "si")
+        transaccion = sellos.sumar_sello(db, cliente.id, usuario, forzar=forzado)
     except sellos.ErrorSellos as e:
         _avisar(request, cliente, "error", "No se sumó el sello", str(e))
         return _a_ficha(cliente)
@@ -216,6 +226,8 @@ def canjear(request: Request, serial: str, db: SesionBD, usuario: UsuarioActual)
     cliente = _cliente_del_negocio(db, usuario, serial)
     if cliente is None:
         return _no_encontrado(request, usuario)
+    if not puede(usuario, "canjear"):
+        return _sin_permiso(request, cliente, "canjeó")
     try:
         sellos.canjear(db, cliente.id, usuario)
     except sellos.ErrorSellos as e:

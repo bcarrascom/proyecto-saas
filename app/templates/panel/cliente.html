@@ -12,7 +12,11 @@
 <section class="ficha">
   <h1 class="ficha__nombre">{{ cliente.nombre }}</h1>
   <p class="ficha__datos">
-    {{ ocultar_telefono(cliente.telefono) or ocultar_email(cliente.email) }}
+    {% if puede(usuario, "ver_contacto_completo") %}
+      {{ formatear_telefono(cliente.telefono) or cliente.email }}
+    {% else %}
+      {{ ocultar_telefono(cliente.telefono) or ocultar_email(cliente.email) }}
+    {% endif %}
     · Última visita: {{ hace(ultima_visita) }}
     {% if cliente.premios_canjeados %}· Premios canjeados: {{ cliente.premios_canjeados }}{% endif %}
   </p>
@@ -21,24 +25,32 @@
 
   <div class="acciones">
     {% if lleno %}
+      {% if puede(usuario, "canjear") %}
       <form method="post" action="/panel/cliente/{{ cliente.serial }}/canje"
             data-confirmar="¿Canjear el premio ({{ negocio.descripcion_premio }})?">
         <input type="hidden" name="csrf" value="{{ csrf(request) }}">
         <button class="boton boton--grande boton--premio" type="submit">Canjear premio</button>
       </form>
       <p class="nota">La tarjeta está completa: no se pueden sumar más sellos hasta canjear.</p>
+      {% else %}
+      <p class="nota">La tarjeta está completa. Tu rol no puede canjear: pídeselo a quien esté a cargo.</p>
+      {% endif %}
     {% elif cooldown %}
       <div class="aviso aviso--alerta">
         <div class="aviso__titulo">Ya recibió un sello hace poco</div>
-        <div>Faltan {{ cooldown }} min para el siguiente. Fuerza el sello solo si es una visita real.</div>
+        <div>Faltan {{ cooldown }} min para el siguiente.{% if puede(usuario, "forzar_sello") %} Fuerza el sello solo si es una visita real.{% endif %}</div>
       </div>
+      {% if puede(usuario, "forzar_sello") %}
       <form method="post" action="/panel/cliente/{{ cliente.serial }}/sello"
             data-confirmar="¿Forzar el sello? Quedará registrado como sello forzado.">
         <input type="hidden" name="csrf" value="{{ csrf(request) }}">
         <input type="hidden" name="forzar" value="si">
         <button class="boton boton--grande boton--secundario" type="submit">Forzar sello</button>
       </form>
-    {% else %}
+      {% else %}
+      <p class="nota">Tu rol no puede forzar sellos: si es una visita real, pídeselo a quien esté a cargo.</p>
+      {% endif %}
+    {% elif puede(usuario, "sumar_sello") %}
       <form method="post" action="/panel/cliente/{{ cliente.serial }}/sello">
         <input type="hidden" name="csrf" value="{{ csrf(request) }}">
         <button class="boton boton--grande" type="submit">+1 sello</button>

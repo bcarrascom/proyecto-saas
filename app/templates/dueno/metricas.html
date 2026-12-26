@@ -5,6 +5,7 @@
 {% block clase_contenedor %}contenedor--ancho{% endblock %}
 
 {% block panel %}
+{% set contacto_completo = puede(usuario, "ver_contacto_completo") %}
 {# Un solo selector arriba: todo lo de abajo (cifras, gráfico) usa el mismo período. #}
 <nav class="periodos" aria-label="Período">
   {% for p in periodos %}
@@ -118,7 +119,7 @@
             {{ c.nombre }}
             {% if es_hoy %}<span class="insignia">Hoy</span>{% endif %}
           </span>
-          <span class="cumpleanos__contacto">{{ contacto(c) }}</span>
+          <span class="cumpleanos__contacto">{{ contacto(c, contacto_completo) }}</span>
         </li>
       {% endfor %}
     </ul>

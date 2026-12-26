@@ -1,7 +1,9 @@
-{# Contacto completo del cliente (solo en páginas del dueño): el teléfono con formato legible o,
-   si no tiene, el correo con un punto de corte antes de la @ para que no se parta a la mitad. #}
-{% macro contacto(cliente) -%}
-  {%- if cliente.telefono %}{{ formatear_telefono(cliente.telefono) }}
+{# Contacto del cliente en las páginas de métricas y clientes. Completo (permiso ver_contacto_completo):
+   el teléfono con formato legible o, si no tiene, el correo con un punto de corte antes de la @ para
+   que no se parta a la mitad. Sin el permiso, oculto igual que en la ficha del cajero. #}
+{% macro contacto(cliente, completo) -%}
+  {%- if not completo %}{{ ocultar_telefono(cliente.telefono) or ocultar_email(cliente.email) }}
+  {%- elif cliente.telefono %}{{ formatear_telefono(cliente.telefono) }}
   {%- else %}{% set usuario_email, dominio = cliente.email.split("@", 1) %}{{ usuario_email }}<wbr>@{{ dominio }}
   {%- endif -%}
 {%- endmacro %}

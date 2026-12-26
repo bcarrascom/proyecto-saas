@@ -15,11 +15,12 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.permisos import ROLES
 
-ROLES = ("dueno", "staff")
 TIPOS_TRANSACCION = ("sello", "canje", "ajuste")
 REGEX_COLOR = "^#[0-9A-Fa-f]{6}$"
 
@@ -62,6 +63,9 @@ class Negocio(ConTiempos, Base):
     minutos_entre_sellos: Mapped[int] = mapped_column(Integer, default=60, server_default="60")
     google_class_id: Mapped[str | None] = mapped_column(Text)
     activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Ajustes de permisos del negocio, {permiso: rol mínimo}. NULL = los valores por defecto
+    # (ver app/permisos.py). Se validan al guardarlos (scripts/crear_negocio.py).
+    permisos: Mapped[dict[str, str] | None] = mapped_column(JSONB)
 
 
 class UsuarioNegocio(ConTiempos, Base):
@@ -72,7 +76,7 @@ class UsuarioNegocio(ConTiempos, Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     hash_password: Mapped[str] = mapped_column(Text)
     nombre: Mapped[str] = mapped_column(String(120))
-    rol: Mapped[str] = mapped_column(String(10))
+    rol: Mapped[str] = mapped_column(String(20))
     activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
     negocio: Mapped[Negocio] = relationship()

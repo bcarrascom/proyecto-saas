@@ -4,6 +4,8 @@ Uso:
     uv run python -m scripts.crear_usuario_negocio --negocio barberia-juan \\
         --email juan@correo.cl --nombre "Juan" --rol dueno
 
+Roles, de menos a más permisos: empleado, administrador, dueno (ver app/permisos.py).
+
 La contraseña se pide por teclado (no como argumento, para que no quede en el historial).
 """
 
@@ -30,7 +32,7 @@ def crear_usuario_negocio(
     if not REGEX_EMAIL.match(email):
         raise ValueError("Correo inválido.")
     if rol not in ROLES:
-        raise ValueError(f"Rol inválido: usa {' o '.join(ROLES)}.")
+        raise ValueError(f"Rol inválido: usa {', '.join(ROLES)}.")
     if len(password) < LARGO_MINIMO:
         raise ValueError(f"La contraseña debe tener al menos {LARGO_MINIMO} caracteres.")
 

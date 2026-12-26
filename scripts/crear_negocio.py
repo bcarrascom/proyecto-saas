@@ -5,12 +5,18 @@ Uso:
         --sellos 10 --premio "Corte gratis" --color-fondo "#1F2937" [--logo ruta/logo.png]
 
 Con --actualizar modifica un negocio existente (solo los campos que se indiquen).
+
+Permisos distintos a los por defecto (ver app/permisos.py), repitiendo --permiso:
+    uv run python -m scripts.crear_negocio --slug barberia-juan --actualizar \\
+        --permiso forzar_sello=administrador --permiso canjear=administrador
+Poner un permiso en su rol por defecto quita el ajuste.
 """
 
 import argparse
 import re
 import shutil
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 from sqlalchemy import select
@@ -18,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import Negocio
+from app.permisos import NOMBRE_ROL, validar_ajustes
 
 RAIZ = Path(__file__).resolve().parents[1]
 REGEX_SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -34,13 +41,24 @@ CAMPOS = (
 POR_DEFECTO = {"color_texto": "#FFFFFF", "color_etiqueta": "#D1D5DB", "minutos_entre_sellos": 60}
 
 
-def crear_negocio(db: Session, slug: str, actualizar: bool = False, **campos) -> Negocio:
-    """Crea el negocio o, con actualizar=True, modifica los campos dados (los None se ignoran)."""
+def crear_negocio(
+    db: Session,
+    slug: str,
+    actualizar: bool = False,
+    permisos: Mapping[str, str] | None = None,
+    **campos,
+) -> Negocio:
+    """Crea el negocio o, con actualizar=True, modifica los campos dados (los None se ignoran).
+
+    `permisos` ({permiso: rol mínimo}) se suma a los ajustes que el negocio ya tenga.
+    """
     campos = {k: v for k, v in campos.items() if v is not None}
     desconocidos = set(campos) - set(CAMPOS)
     if desconocidos:
         raise ValueError(f"Campos desconocidos: {', '.join(sorted(desconocidos))}")
     _validar(slug, campos)
+    if permisos:
+        validar_ajustes(permisos)  # antes de tocar la BD: un error no deja nada a medias
 
     negocio = db.scalar(select(Negocio).where(Negocio.slug == slug))
     if negocio and not actualizar:
@@ -57,8 +75,22 @@ def crear_negocio(db: Session, slug: str, actualizar: bool = False, **campos) ->
     else:
         for campo, valor in campos.items():
             setattr(negocio, campo, valor)
+    if permisos:
+        # Se asigna un dict nuevo (no se modifica el existente) para que SQLAlchemy note el cambio.
+        negocio.permisos = validar_ajustes({**(negocio.permisos or {}), **permisos}) or None
     db.commit()
     return negocio
+
+
+def parsear_permisos(valores: list[str]) -> dict[str, str]:
+    """['forzar_sello=administrador'] → {'forzar_sello': 'administrador'}."""
+    permisos = {}
+    for valor in valores:
+        permiso, signo, rol = valor.partition("=")
+        if not signo or not permiso.strip() or not rol.strip():
+            raise ValueError(f"Formato de --permiso inválido: '{valor}' (usa permiso=rol).")
+        permisos[permiso.strip()] = rol.strip()
+    return permisos
 
 
 def copiar_logo(slug: str, origen: Path) -> Path:
@@ -94,15 +126,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--color-etiqueta", dest="color_etiqueta")
     p.add_argument("--minutos-entre-sellos", type=int, dest="minutos_entre_sellos")
     p.add_argument("--logo", type=Path, help="PNG del logo; se copia a assets/negocios/{slug}/")
+    p.add_argument(
+        "--permiso",
+        action="append",
+        default=[],
+        metavar="PERMISO=ROL",
+        help="cambia el rol mínimo de un permiso (se puede repetir)",
+    )
     p.add_argument("--actualizar", action="store_true", help="modifica un negocio existente")
     args = vars(p.parse_args(argv))
     slug, logo, actualizar = args.pop("slug"), args.pop("logo"), args.pop("actualizar")
 
     try:
+        permisos = parsear_permisos(args.pop("permiso"))
         # El logo se valida y copia antes, para no dejar un negocio creado a medias.
         destino_logo = copiar_logo(slug, logo) if logo else None
         with SessionLocal() as db:
-            negocio = crear_negocio(db, slug, actualizar=actualizar, **args)
+            negocio = crear_negocio(db, slug, actualizar=actualizar, permisos=permisos, **args)
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
@@ -112,6 +152,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  Premio: {negocio.descripcion_premio} con {negocio.sellos_para_premio} sellos")
     if destino_logo:
         print(f"  Logo: {destino_logo.relative_to(RAIZ)}")
+    if negocio.permisos:
+        ajustes = ", ".join(
+            f"{k} desde {NOMBRE_ROL[v]}" for k, v in sorted(negocio.permisos.items())
+        )
+        print(f"  Permisos distintos a los por defecto: {ajustes}")
     return 0
 
 

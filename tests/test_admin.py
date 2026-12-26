@@ -111,10 +111,10 @@ def test_crear_usuario_normaliza_email_y_hashea(db):
 @pytest.mark.parametrize(
     ("slug", "email", "rol", "password", "mensaje"),
     [
-        ("no-existe", "a@b.cl", "staff", "clave-segura", "No existe"),
-        ("barberia-juan", "sin-arroba", "staff", "clave-segura", "Correo"),
+        ("no-existe", "a@b.cl", "empleado", "clave-segura", "No existe"),
+        ("barberia-juan", "sin-arroba", "empleado", "clave-segura", "Correo"),
         ("barberia-juan", "a@b.cl", "admin", "clave-segura", "Rol"),
-        ("barberia-juan", "a@b.cl", "staff", "corta", "al menos"),
+        ("barberia-juan", "a@b.cl", "empleado", "corta", "al menos"),
     ],
 )
 def test_crear_usuario_valida_datos(db, slug, email, rol, password, mensaje):
@@ -130,5 +130,5 @@ def test_crear_usuario_email_duplicado(db):
 
     with pytest.raises(ValueError, match="Ya existe"):
         crear_usuario_negocio(
-            db, "barberia-juan", "JUAN@correo.cl", "Otro", "staff", "clave-segura"
+            db, "barberia-juan", "JUAN@correo.cl", "Otro", "empleado", "clave-segura"
         )
