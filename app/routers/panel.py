@@ -21,7 +21,7 @@ from app.db import SesionBD
 from app.models import Cliente, UsuarioNegocio
 from app.permisos import puede
 from app.plantillas import SIN_CACHE, qr_svg, templates
-from app.services import sellos
+from app.services import sellos, servicios
 from app.services.clientes import buscar_existente, normalizar_email, normalizar_telefono
 
 router = APIRouter(prefix="/panel")
@@ -173,6 +173,8 @@ def ficha(request: Request, serial: str, db: SesionBD, usuario: UsuarioActual):
     aviso = request.session.pop(SESION_AVISO, None)
     if aviso and aviso.get("serial") != cliente.serial:
         aviso = None  # era de otro cliente: no mostrarlo aquí
+    # El historial se consulta solo si se va a mostrar (por defecto, desde administrador).
+    historial = sellos.historial(db, cliente) if puede(usuario, "ver_historial") else None
 
     return templates.TemplateResponse(
         request,
@@ -185,6 +187,8 @@ def ficha(request: Request, serial: str, db: SesionBD, usuario: UsuarioActual):
             "lleno": sellos.premio_disponible(cliente),
             "cooldown": sellos.minutos_de_cooldown(db, cliente),
             "ultima_visita": sellos.ultima_visita(db, cliente),
+            "servicios": servicios.activos(db, usuario.negocio_id),
+            "historial": historial,
             # Para recuperar el pase en un teléfono nuevo (ver decisión C en PROGRESO.md).
             "qr_pase": qr_svg(f"{settings.base_url}/p/{cliente.serial}"),
         },
@@ -199,6 +203,7 @@ def sumar_sello(
     db: SesionBD,
     usuario: UsuarioActual,
     forzar: Annotated[str, Form()] = "",
+    servicio: Annotated[str, Form()] = "",
 ):
     cliente = _cliente_del_negocio(db, usuario, serial)
     if cliente is None:
@@ -207,18 +212,36 @@ def sumar_sello(
     if not puede(usuario, "forzar_sello" if forzado else "sumar_sello"):
         return _sin_permiso(request, cliente, "sumó el sello")
     try:
-        transaccion = sellos.sumar_sello(db, cliente.id, usuario, forzar=forzado)
+        transaccion = sellos.sumar_sello(
+            db, cliente.id, usuario, forzar=forzado, servicio_id=_servicio_id(servicio)
+        )
     except sellos.ErrorSellos as e:
         _avisar(request, cliente, "error", "No se sumó el sello", str(e))
         return _a_ficha(cliente)
 
     titulo = "Sello forzado" if transaccion.tipo == "ajuste" else "Sello sumado"
+    if transaccion.servicio:
+        titulo += f" · {transaccion.servicio.nombre}"
     if sellos.premio_disponible(cliente):
         detalle = "¡Completó la tarjeta! Ya puede canjear su premio."
     else:
         detalle = f"Ahora tiene {sellos.texto_sellos(cliente)} sellos."
     _avisar(request, cliente, "ok", titulo, detalle)
     return _a_ficha(cliente)
+
+
+def _servicio_id(valor: str) -> int | None:
+    """Campo `servicio` del formulario: el id, o vacío / "otro" para un sello sin servicio.
+
+    Un valor que no es un número cuenta como un servicio que no existe (sellos lo rechaza),
+    no como "sin servicio": así un formulario roto no suma un sello sin clasificar.
+    """
+    valor = valor.strip()
+    if valor in ("", "otro"):
+        return None
+    # isascii: "²" pasa isdigit() pero int() lo rechaza. El largo evita desbordar el INTEGER.
+    es_id = valor.isascii() and valor.isdigit() and len(valor) <= 9
+    return int(valor) if es_id else 0
 
 
 @router.post("/cliente/{serial}/canje", dependencies=SesionYCsrf)

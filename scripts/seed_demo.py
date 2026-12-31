@@ -19,8 +19,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.models import Cliente, Negocio, Transaccion, UsuarioNegocio
-from app.services import sellos
+from app.models import Cliente, Negocio, Servicio, Transaccion, UsuarioNegocio
+from app.services import sellos, servicios
 from scripts.crear_negocio import crear_negocio
 from scripts.crear_usuario_negocio import crear_usuario_negocio
 
@@ -40,6 +40,11 @@ APELLIDOS = (
     "Rodríguez López Fuentes Hernández Torres Araya Flores Espinoza Valenzuela Castillo "
     "Tapia Reyes Gutiérrez Castro Pizarro Álvarez Vásquez Sánchez Fernández"
 ).split()
+
+
+# Servicios de la demo y qué tan seguido se piden. None = "Otro servicio" (sin clasificar).
+SERVICIOS = ("Corte", "Corte + barba", "Barba", "Perfilado")
+PESOS_SERVICIO = {"Corte": 50, "Corte + barba": 25, "Barba": 12, "Perfilado": 8, None: 5}
 
 
 @dataclass(frozen=True)
@@ -78,6 +83,9 @@ def sembrar(
 ) -> Resumen:
     ahora = ahora or datetime.now(UTC)
     rng = random.Random(semilla)
+    # Generador aparte para los servicios: agregarlos no cambia el resto del historial, que con
+    # la misma semilla sigue siendo idéntico al de antes.
+    rng_servicios = random.Random(f"{semilla}-servicios")
     password = password or secrets.token_urlsafe(9)
     inicio = ahora - timedelta(days=DIAS_DE_HISTORIA)
 
@@ -90,8 +98,16 @@ def sembrar(
         color_fondo="#1F2937",
         color_texto="#FFFFFF",
         color_etiqueta="#F59E0B",
+        servicios=SERVICIOS,
     )
     negocio.creado_en = inicio - timedelta(days=1)
+    por_nombre = {s.nombre: s.id for s in servicios.activos(db, negocio.id)}
+    opciones = list(PESOS_SERVICIO)
+
+    def servicio_al_azar() -> int | None:
+        nombre = rng_servicios.choices(opciones, weights=list(PESOS_SERVICIO.values()))[0]
+        return por_nombre[nombre] if nombre else None
+
     dueno = crear_usuario_negocio(
         db, SLUG, "dueno@barberia-demo.cl", "Don Carlos", "dueno", password
     )
@@ -124,7 +140,9 @@ def sembrar(
             if sellos.premio_disponible(cliente):
                 sellos.canjear(db, cliente.id, usuario, ahora=momento)
                 continue
-            sellos.sumar_sello(db, cliente.id, usuario, ahora=momento)
+            sellos.sumar_sello(
+                db, cliente.id, usuario, servicio_id=servicio_al_azar(), ahora=momento
+            )
             # De vez en cuando vuelve el mismo día y el barbero fuerza el sello.
             if perfil.dias_entre_visitas and rng.random() < 0.05:
                 segunda = momento + timedelta(minutes=rng.randint(30, 120))
@@ -135,6 +153,7 @@ def sembrar(
                         cliente.id,
                         usuario,
                         forzar=True,
+                        servicio_id=servicio_al_azar(),
                         nota="Volvió el mismo día",
                         ahora=segunda,
                     )
@@ -150,6 +169,7 @@ def borrar_demo(db: Session) -> bool:
     # Transacciones y registros Apple caen por ON DELETE CASCADE al borrar clientes.
     db.execute(delete(Cliente).where(Cliente.negocio_id == negocio.id))
     db.execute(delete(UsuarioNegocio).where(UsuarioNegocio.negocio_id == negocio.id))
+    db.execute(delete(Servicio).where(Servicio.negocio_id == negocio.id))
     db.delete(negocio)
     db.commit()
     return True
@@ -276,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         f"Barbería Demo lista: {r.clientes} clientes, {r.sellos} sellos, "
         f"{r.ajustes} forzados, {r.canjes} canjes, {r.cumpleanos_mes} cumpleaños este mes."
     )
+    print(f"Servicios: {', '.join(SERVICIOS)}")
     print("Usuarios del panel (misma clave para los tres):")
     print("  dueno@barberia-demo.cl     (dueño)")
     print("  encargado@barberia-demo.cl (administrador)")

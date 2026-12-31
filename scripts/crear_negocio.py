@@ -10,13 +10,18 @@ Permisos distintos a los por defecto (ver app/permisos.py), repitiendo --permiso
     uv run python -m scripts.crear_negocio --slug barberia-juan --actualizar \\
         --permiso forzar_sello=administrador --permiso canjear=administrador
 Poner un permiso en su rol por defecto quita el ajuste.
+
+Servicios que el cajero elige al sumar un sello, repitiendo --servicio (en ese orden):
+    uv run python -m scripts.crear_negocio --slug barberia-juan --actualizar \
+        --servicio "Corte" --servicio "Corte + barba" --servicio "Barba"
+Repetir el comando no duplica servicios. Para ordenar, renombrar o desactivar: /dueno/servicios.
 """
 
 import argparse
 import re
 import shutil
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from sqlalchemy import select
@@ -25,6 +30,8 @@ from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.models import Negocio
 from app.permisos import NOMBRE_ROL, validar_ajustes
+from app.services import servicios as servicios_srv
+from app.services.servicios import ErrorServicios
 
 RAIZ = Path(__file__).resolve().parents[1]
 REGEX_SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -46,11 +53,13 @@ def crear_negocio(
     slug: str,
     actualizar: bool = False,
     permisos: Mapping[str, str] | None = None,
+    servicios: Sequence[str] | None = None,
     **campos,
 ) -> Negocio:
     """Crea el negocio o, con actualizar=True, modifica los campos dados (los None se ignoran).
 
     `permisos` ({permiso: rol mínimo}) se suma a los ajustes que el negocio ya tenga.
+    `servicios` se agregan al final de la lista del negocio (los que ya existen no se duplican).
     """
     campos = {k: v for k, v in campos.items() if v is not None}
     desconocidos = set(campos) - set(CAMPOS)
@@ -59,6 +68,11 @@ def crear_negocio(
     _validar(slug, campos)
     if permisos:
         validar_ajustes(permisos)  # antes de tocar la BD: un error no deja nada a medias
+    try:
+        for nombre in servicios or ():
+            servicios_srv.normalizar_nombre(nombre)
+    except ErrorServicios as e:
+        raise ValueError(f"Servicio inválido «{nombre}»: {e}") from None
 
     negocio = db.scalar(select(Negocio).where(Negocio.slug == slug))
     if negocio and not actualizar:
@@ -79,6 +93,11 @@ def crear_negocio(
         # Se asigna un dict nuevo (no se modifica el existente) para que SQLAlchemy note el cambio.
         negocio.permisos = validar_ajustes({**(negocio.permisos or {}), **permisos}) or None
     db.commit()
+    if servicios:
+        try:
+            servicios_srv.asegurar(db, negocio.id, servicios)
+        except ErrorServicios as e:  # ej. el tope de servicios activos
+            raise ValueError(str(e)) from None
     return negocio
 
 
@@ -133,6 +152,14 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PERMISO=ROL",
         help="cambia el rol mínimo de un permiso (se puede repetir)",
     )
+    p.add_argument(
+        "--servicio",
+        action="append",
+        default=[],
+        dest="servicios",
+        metavar="NOMBRE",
+        help="servicio que el cajero elige al sellar (se puede repetir; en ese orden)",
+    )
     p.add_argument("--actualizar", action="store_true", help="modifica un negocio existente")
     args = vars(p.parse_args(argv))
     slug, logo, actualizar = args.pop("slug"), args.pop("logo"), args.pop("actualizar")
@@ -142,7 +169,15 @@ def main(argv: list[str] | None = None) -> int:
         # El logo se valida y copia antes, para no dejar un negocio creado a medias.
         destino_logo = copiar_logo(slug, logo) if logo else None
         with SessionLocal() as db:
-            negocio = crear_negocio(db, slug, actualizar=actualizar, permisos=permisos, **args)
+            negocio = crear_negocio(
+                db,
+                slug,
+                actualizar=actualizar,
+                permisos=permisos,
+                servicios=args.pop("servicios"),
+                **args,
+            )
+            lista = [s.nombre for s in servicios_srv.activos(db, negocio.id)]
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
@@ -157,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
             f"{k} desde {NOMBRE_ROL[v]}" for k, v in sorted(negocio.permisos.items())
         )
         print(f"  Permisos distintos a los por defecto: {ajustes}")
+    if lista:
+        print(f"  Servicios: {', '.join(lista)}")
     return 0
 
 

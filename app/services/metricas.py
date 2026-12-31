@@ -16,7 +16,8 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.config import ZONA_CHILE
-from app.models import Cliente, Transaccion
+from app.models import Cliente, Servicio, Transaccion
+from app.services import servicios
 
 # Con más días que esto (el período "todo" de un local con meses de uso) el gráfico agrupa por
 # semana: 90 barras todavía se leen en un celular; 300 no.
@@ -66,6 +67,13 @@ class Serie:
 
 
 @dataclass(frozen=True)
+class FilaServicio:
+    nombre: str | None  # None = visitas sin servicio ("Otro servicio" o anteriores a la lista)
+    visitas: int
+    porcentaje: int  # sobre el total de visitas del período
+
+
+@dataclass(frozen=True)
 class Resumen:
     periodo: Periodo
     hoy: date  # en hora de Chile
@@ -77,6 +85,9 @@ class Resumen:
     canjes: int
     serie: Serie
     cumpleanos: list[Cliente]  # cumplen este mes, ordenados por día
+    # Visitas del período por servicio, de más a menos; "sin servicio" siempre al final.
+    # None si el negocio no tiene lista de servicios (el panel no muestra el bloque).
+    por_servicio: list[FilaServicio] | None = None
 
     @property
     def porcentaje_recurrentes(self) -> int:
@@ -148,7 +159,31 @@ def resumen(db: Session, negocio_id: int, p: Periodo, *, ahora: datetime | None 
         canjes=canjes,
         serie=_serie(db, negocio_id, desde, hoy),
         cumpleanos=_cumpleanos_del_mes(db, negocio_id, hoy.month),
+        por_servicio=_por_servicio(db, negocio_id, desde, visitas),
     )
+
+
+def _por_servicio(
+    db: Session, negocio_id: int, desde: datetime | None, total: int
+) -> list[FilaServicio] | None:
+    if not servicios.hay_servicios(db, negocio_id):
+        return None
+    filas = db.execute(
+        select(Servicio.nombre, func.count())
+        .select_from(Transaccion)
+        .join(Cliente)
+        .outerjoin(Servicio, Transaccion.servicio_id == Servicio.id)
+        .where(
+            Cliente.negocio_id == negocio_id,
+            ES_VISITA,
+            *([Transaccion.creado_en >= desde] if desde else []),
+        )
+        # Por id y no por nombre: un servicio renombrado sigue siendo uno solo.
+        .group_by(Servicio.id, Servicio.nombre)
+    ).all()
+    # Orden: más visitas primero (a igual cantidad, por nombre); las sin servicio al final.
+    filas = sorted(filas, key=lambda f: (f[0] is None, -f[1], (f[0] or "").lower()))
+    return [FilaServicio(nombre, n, round(100 * n / total) if total else 0) for nombre, n in filas]
 
 
 def _serie(db: Session, negocio_id: int, desde: datetime | None, hoy: date) -> Serie:

@@ -51,12 +51,15 @@ Los comandos `railway ...` se corren en PowerShell, desde la carpeta del proyect
 ## Guion sugerido (~2 minutos)
 1. **Registro:** escanear el QR de la diapositiva (o abrir `/n/barberia-demo` en el PC) y registrarse.
    Aparece la tarjeta con 0/10, sin instalar nada.
-2. **Sello:** con el teléfono del cajero, "Escanear" → apuntar al QR del pase → "+1 sello".
+2. **Sello:** con el teléfono del cajero, "Escanear" → apuntar al QR del pase → tocar el servicio
+   (ej. "Corte"): elegir el servicio y sumar el sello es un solo toque.
    En unos 4 segundos el sello aparece solo en la tarjeta proyectada.
-3. **Métricas:** cambiar a `/dueno`: visitas e inscritos subieron en 1, gráfico por día, recurrentes,
-   cumpleaños del mes y la lista de clientes.
+3. **Métricas:** cambiar a `/dueno`: visitas e inscritos subieron en 1, gráfico por día, visitas por
+   servicio, recurrentes, cumpleaños del mes y la lista de clientes. Abrir un cliente desde la lista
+   muestra su historial: qué servicio se hizo, cuándo y quién lo registró.
 4. **Roles (opcional, si preguntan por los trabajadores):** entrar como `barbero@` muestra que el empleado
-   no ve métricas ni el contacto completo; cada local puede ajustar qué ve cada rol.
+   no ve métricas, historial ni el contacto completo; cada local puede ajustar qué ve cada rol. El dueño
+   arma su propia lista de servicios en "Servicios".
 5. **Lo que viene:** la misma tarjeta en Google Wallet y Apple Wallet, con actualización automática.
    Decirlo como próximo paso, no como algo que ya funciona.
 
@@ -69,7 +72,7 @@ después del pitch (ver "Después").
 | Sin internet | Hotspot del teléfono. |
 | El escáner no abre la cámara | Permiso de cámara (ver arriba). Mientras tanto: buscar por teléfono o correo en el panel. |
 | El escáner no lee el QR | Subir el brillo de la pantalla del pase y alejar un poco el teléfono. O buscar por teléfono. |
-| "Recibió un sello hace poco" al sumar | Es el anti doble-sello (60 min). Usar "Forzar sello": de paso muestra el control antifraude ("sellos forzados" en métricas). |
+| "Recibió un sello hace poco" al sumar | Es el anti doble-sello (60 min). Usar "Forzar sello" (pide elegir el servicio): de paso muestra el control antifraude ("sellos forzados" en métricas y en el historial). |
 | Railway caído o deploy roto | Railway → Deployments → en el deploy anterior que funcionaba, "Redeploy". Si Railway entero está caído: video de respaldo (o levantar local + cloudflared, ver README, si hay tiempo). |
 | Datos raros en métricas | Correr de nuevo `seed_demo --reset` (tarda segundos) y recargar. |
 

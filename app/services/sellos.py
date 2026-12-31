@@ -9,9 +9,9 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.models import Cliente, Transaccion, UsuarioNegocio
+from app.models import Cliente, Servicio, Transaccion, UsuarioNegocio
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +44,11 @@ class ClienteNoEncontrado(ErrorSellos):
         super().__init__("Cliente no encontrado.")
 
 
+class ServicioInvalido(ErrorSellos):
+    def __init__(self):
+        super().__init__("Ese servicio ya no está disponible. Elige otro de la lista.")
+
+
 def texto_sellos(cliente: Cliente) -> str:
     """Texto visible en el pase, ej. '6/10'."""
     return f"{cliente.sellos_actuales}/{cliente.negocio.sellos_para_premio}"
@@ -59,13 +64,24 @@ def sumar_sello(
     usuario: UsuarioNegocio | None,
     *,
     forzar: bool = False,
+    servicio_id: int | None = None,
     nota: str | None = None,
     ahora: datetime | None = None,
 ) -> Transaccion:
-    """Suma un sello. Si hay cooldown y forzar=True, se registra como 'ajuste'."""
+    """Suma un sello. Si hay cooldown y forzar=True, se registra como 'ajuste'.
+
+    servicio_id (opcional) debe ser un servicio activo del mismo negocio que el cliente.
+    """
     ahora = ahora or datetime.now(UTC)
     cliente = _bloquear_cliente(db, cliente_id, usuario)
     negocio = cliente.negocio
+
+    if servicio_id is not None:
+        servicio = db.get(Servicio, servicio_id)
+        # Otro negocio o desactivado (ej. el dueño lo quitó con la ficha abierta): mismo error.
+        if servicio is None or servicio.negocio_id != negocio.id or not servicio.activo:
+            db.rollback()
+            raise ServicioInvalido()
 
     if premio_disponible(cliente):
         db.rollback()
@@ -79,6 +95,7 @@ def sumar_sello(
     transaccion = Transaccion(
         cliente_id=cliente.id,
         usuario_negocio_id=usuario.id if usuario else None,
+        servicio_id=servicio_id,
         tipo="ajuste" if restantes > 0 else "sello",
         cantidad=1,
         nota=nota,
@@ -154,6 +171,19 @@ def ultima_visita(db: Session, cliente: Cliente) -> datetime | None:
             Transaccion.cliente_id == cliente.id,
             Transaccion.tipo.in_(("sello", "ajuste")),
             Transaccion.cantidad > 0,
+        )
+    )
+
+
+def historial(db: Session, cliente: Cliente, limite: int = 20) -> list[Transaccion]:
+    """Últimos movimientos del cliente (más reciente primero), con servicio y usuario cargados."""
+    return list(
+        db.scalars(
+            select(Transaccion)
+            .where(Transaccion.cliente_id == cliente.id)
+            .options(joinedload(Transaccion.servicio), joinedload(Transaccion.usuario))
+            .order_by(Transaccion.creado_en.desc(), Transaccion.id.desc())
+            .limit(limite)
         )
     )
 

@@ -1,7 +1,8 @@
 # PROGRESO
 
-## Estado: Fase 3b en curso — parte 1/3 (roles) lista, falta la verificación manual.
-Siguiente: `feature/servicios-por-sello`. Se puede hacer pitch (checklist en `PITCH.md`).
+## Estado: Fase 3b en curso — parte 2/3 (servicios por sello) lista, falta la verificación manual.
+Parte 1/3 (roles) verificada y mergeada (PR #12). Siguiente: `feature/gestion-usuarios`.
+Se puede hacer pitch (checklist en `PITCH.md`).
 
 ## Hoja de ruta (acordada el 22-12-2026, tras mostrar el producto al socio)
 Plan del negocio: terminar la v1 → 2 o 3 clientes → formalizar marca (nombre, identidad, dominio) → crecer.
@@ -273,7 +274,7 @@ restricción del `staff` y el QR de "Mostrar QR del pase" apuntando a la URL de 
 
 ## Fase 3b — Roles y servicios por sello (en curso)
 
-### Parte 1/3 — Roles con jerarquía (`feature/roles`)
+### Parte 1/3 — Roles con jerarquía (`feature/roles`) ✅ (PR #12, verificada el 26-12-2026)
 - **`app/permisos.py`**: roles `empleado` < `administrador` < `dueno` y permisos con nombre, cada uno con su rol
   mínimo por defecto. `puede(usuario, permiso)` es la única pregunta que hace el resto del código.
 - **Migración `0002`**: `staff` → `empleado` (la columna `rol` crece a 20 caracteres) y `negocios.permisos`
@@ -300,3 +301,44 @@ restricción del `staff` y el QR de "Mostrar QR del pase" apuntando a la URL de 
   4 dígitos visibles (si no, el teléfono completo quedaría escondido en el HTML).
 - **El seed usa un solo número al azar para elegir quién registra cada visita**: la misma semilla sigue dando el
   mismo historial.
+
+### Parte 2/3 — Servicios por sello (`feature/servicios-por-sello`)
+- **Migración `0003`**: tabla `servicios` (lista plana por negocio: nombre, orden, activo; nombre único por
+  negocio) y `transacciones.servicio_id` (NULL en canjes, en "Otro servicio" y en el historial anterior).
+  Reversible: al bajar se pierde qué servicio tuvo cada visita, pero las visitas quedan.
+- **`app/services/servicios.py`**: agregar, renombrar, ordenar, desactivar y reactivar. `sellos.sumar_sello`
+  recibe `servicio_id` y lo valida bajo el mismo lock (activo y del mismo negocio).
+- **Ficha del cajero**: un botón por servicio (un toque) + "Otro servicio"; al forzar, un selector obligatorio.
+  Sin lista de servicios queda igual que antes. Un toque bloquea todos los botones de la ficha (`panel.js`).
+- **Historial en la ficha** (permiso `ver_historial`): últimos 20 movimientos con fecha, tipo, servicio y quién.
+- **`/dueno/servicios`** (permiso `editar_servicios`) y menú según permisos: cada sección aparece solo si el rol
+  puede entrar en ese negocio.
+- **Métricas**: bloque "Visitas por servicio" del período, con barras y porcentaje; "Sin servicio" al final.
+- **Scripts**: `crear_negocio --servicio NOMBRE` (repetible, no duplica); `seed_demo` con 4 servicios.
+- **Tests**: 348 en verde (57 nuevos).
+
+### Decisiones (y por qué)
+- **Los servicios no se borran, se desactivan**: el historial y las métricas siguen mostrando su nombre.
+  Agregar uno con el nombre de uno desactivado lo reactiva (mismo id: su historial no se parte en dos).
+- **Nombres sin distinguir mayúsculas** ("Corte" = "corte"), hasta 40 caracteres (caben en un botón) y como
+  máximo 20 activos (más botones ya no se eligen de un toque).
+- **"Otro servicio" existe** para que el cajero nunca quede bloqueado si falta algo en la lista; esas visitas
+  aparecen como "Sin servicio" en las métricas (si son muchas, la lista está incompleta).
+- **El sello forzado también pide servicio** (fue una visita real), con un selector `required`: es un caso poco
+  frecuente y no vale la pena una pantalla de botones.
+- **Un valor de servicio mal formado se rechaza** en vez de sumarse "sin servicio": un formulario roto no deja
+  visitas sin clasificar.
+- **El historial muestra quién registró cada movimiento**: sirve de control (quién forzó un sello) y el
+  administrador ve los nombres de sus compañeros (aceptado al aprobar el plan).
+- **Un formulario por botón de servicio** (no `name`/`value` en el botón): `panel.js` deshabilita los botones al
+  enviar y un botón deshabilitado no manda su valor.
+- **Métricas agrupadas por id, no por nombre**: un servicio renombrado sigue siendo uno solo.
+- **El seed elige los servicios con un generador al azar aparte**: con la misma semilla y fecha, el historial
+  es idéntico al de antes (verificado comparando contra la versión de `main`).
+
+### Notas para el deploy
+- Al mergear, Railway corre la migración `0003` sola. Después hay que correr
+  `railway ssh python -m scripts.seed_demo --reset --password <clave>` para que la demo tenga servicios (y el
+  encargado de la parte 1). El `--reset` de la versión anterior del seed **no** sirve: no sabe borrar servicios.
+- Observación: el número de sellos forzados del seed depende del día en que se corre (con la fecha de hoy
+  salen 0). Si para el pitch conviene que siempre haya alguno, es un ajuste chico del seed.

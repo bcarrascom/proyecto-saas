@@ -6,7 +6,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.auth import CsrfInvalido, NoAutenticado, SinPermiso
 from app.config import settings
 from app.plantillas import DIR_ASSETS_NEGOCIOS, DIR_STATIC, SIN_CACHE, templates
-from app.routers import metricas, panel, publico, raiz, salud
+from app.routers import metricas, panel, publico, raiz, salud, servicios
 
 app = FastAPI(title="Fidelización")
 
@@ -33,6 +33,7 @@ app.include_router(salud.router)
 app.include_router(publico.router)
 app.include_router(panel.router)
 app.include_router(metricas.router)
+app.include_router(servicios.router)
 
 
 @app.exception_handler(NoAutenticado)

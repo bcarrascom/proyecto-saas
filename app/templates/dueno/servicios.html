@@ -1,0 +1,91 @@
+{% extends "panel/base_panel.html" %}
+
+{% block titulo %}Servicios · {{ negocio.nombre }}{% endblock %}
+
+{% block panel %}
+{% if aviso %}
+  <div class="aviso aviso--{{ aviso.tipo }}" role="{{ 'status' if aviso.tipo == 'ok' else 'alert' }}">
+    <div class="aviso__titulo">{% if aviso.tipo == 'ok' %}✓ {% endif %}{{ aviso.titulo }}</div>
+  </div>
+{% endif %}
+
+<section class="servicios">
+  <h1>Servicios</h1>
+  <p class="subtitulo">
+    Al sumar un sello, el cajero toca el servicio que hizo. Aparecen en este orden.
+  </p>
+
+  {% if activos %}
+  <ol class="servicios__lista">
+    {% for s in activos %}
+    <li class="servicio-fila">
+      <span class="servicio-fila__nombre">{{ s.nombre }}</span>
+      <div class="servicio-fila__acciones">
+        {% for direccion, flecha, texto, borde in [("arriba", "↑", "Subir", loop.first), ("abajo", "↓", "Bajar", loop.last)] %}
+        <form method="post" action="/dueno/servicios/{{ s.id }}/mover">
+          <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+          <input type="hidden" name="direccion" value="{{ direccion }}">
+          <button class="boton-chico boton-icono" type="submit" aria-label="{{ texto }} {{ s.nombre }}"
+                  {% if borde %}disabled{% endif %}>{{ flecha }}</button>
+        </form>
+        {% endfor %}
+      </div>
+      <details class="servicio-fila__editar">
+        <summary>Editar</summary>
+        <form class="servicio-fila__form" method="post" action="/dueno/servicios/{{ s.id }}/nombre">
+          <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+          <div class="campo">
+            <label for="nombre-{{ s.id }}">Nombre</label>
+            <input id="nombre-{{ s.id }}" name="nombre" value="{{ s.nombre }}"
+                   maxlength="{{ largo_maximo }}" required>
+          </div>
+          <button class="boton" type="submit">Guardar nombre</button>
+        </form>
+        <form method="post" action="/dueno/servicios/{{ s.id }}/activo"
+              data-confirmar="¿Desactivar «{{ s.nombre }}»? Deja de aparecer al sumar sellos; el historial se conserva.">
+          <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+          <input type="hidden" name="activo" value="no">
+          <button class="boton boton--secundario" type="submit">Desactivar</button>
+        </form>
+      </details>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="vacio">
+    Todavía no hay servicios: el cajero ve un solo botón «+1 sello». Agrega el primero abajo.
+  </p>
+  {% endif %}
+
+  <form class="servicios__agregar" method="post" action="/dueno/servicios">
+    <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+    <div class="campo">
+      <label for="nuevo-servicio">Nuevo servicio</label>
+      <input id="nuevo-servicio" name="nombre" maxlength="{{ largo_maximo }}"
+             placeholder="Ej. Corte + barba" required>
+    </div>
+    <button class="boton" type="submit">Agregar</button>
+  </form>
+
+  {% if desactivados %}
+  <h2 class="servicios__subtitulo">Desactivados</h2>
+  <p class="nota nota--izquierda">No aparecen al sumar sellos, pero siguen en el historial.</p>
+  <ul class="servicios__lista">
+    {% for s in desactivados %}
+    <li class="servicio-fila servicio-fila--inactivo">
+      <span class="servicio-fila__nombre">{{ s.nombre }}</span>
+      <form method="post" action="/dueno/servicios/{{ s.id }}/activo">
+        <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+        <input type="hidden" name="activo" value="si">
+        <button class="boton-chico" type="submit">Reactivar</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/panel.js" defer></script>
+{% endblock %}

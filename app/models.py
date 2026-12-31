@@ -82,6 +82,22 @@ class UsuarioNegocio(ConTiempos, Base):
     negocio: Mapped[Negocio] = relationship()
 
 
+class Servicio(ConTiempos, Base):
+    """Tipo de servicio que el cajero elige al sumar un sello (lista plana, sin precios).
+
+    No se borran: se desactivan, así el historial sigue mostrando su nombre.
+    """
+
+    __tablename__ = "servicios"
+    __table_args__ = (UniqueConstraint("negocio_id", "nombre"),)
+
+    negocio_id: Mapped[int] = mapped_column(ForeignKey("negocios.id"), index=True)
+    nombre: Mapped[str] = mapped_column(String(40))
+    # Posición en la lista del cajero (menor = primero).
+    orden: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+
 class Cliente(ConTiempos, Base):
     __tablename__ = "clientes"
     __table_args__ = (
@@ -133,12 +149,17 @@ class Transaccion(ConTiempos, Base):
     usuario_negocio_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuarios_negocio.id", ondelete="SET NULL")
     )
+    # Servicio elegido al sumar el sello. NULL en canjes, en "Otro servicio" y en las visitas
+    # anteriores a la lista de servicios.
+    servicio_id: Mapped[int | None] = mapped_column(ForeignKey("servicios.id"))
     tipo: Mapped[str] = mapped_column(String(10))
     # Con signo: un 'ajuste' negativo corrige un sello puesto por error.
     cantidad: Mapped[int] = mapped_column(Integer)
     nota: Mapped[str | None] = mapped_column(Text)
 
     cliente: Mapped[Cliente] = relationship()
+    servicio: Mapped[Servicio | None] = relationship()
+    usuario: Mapped[UsuarioNegocio | None] = relationship()
 
 
 class AppleRegistro(ConTiempos, Base):

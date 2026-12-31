@@ -28,9 +28,10 @@ consultando el servidor.
 |---|---|
 | `/n/{slug}` | Cliente final: registro (se llega con el QR impreso en el local). Ej. `/n/barberia-demo` |
 | `/p/{serial}` | Cliente final: su pase web |
-| `/panel` | Cajero y dueño: login, escáner QR, búsqueda, sumar sello y canjear |
+| `/panel` | Cajero y dueño: login, escáner QR, búsqueda, sumar sello (eligiendo el servicio) y canjear. Con `ver_historial`, la ficha muestra los últimos movimientos del cliente |
 | `/dueno` | Dueño y administrador (permiso `ver_metricas`): métricas del negocio (`?periodo=7d`, `30d` o `todo`) y cumpleaños del mes |
 | `/dueno/clientes` | Dueño y administrador (permiso `ver_metricas`): lista de clientes con contacto, sellos y última visita |
+| `/dueno/servicios` | Dueño y administrador (permiso `editar_servicios`): lista de servicios que el cajero elige al sellar (agregar, renombrar, ordenar, desactivar) |
 | `/health` | Chequeo de salud |
 
 La raíz `/` redirige a `/panel` (los clientes finales entran por el QR del local a `/n/{slug}`).
@@ -55,6 +56,13 @@ uv run python -m scripts.crear_negocio --slug barberia-juan --actualizar \
     --permiso forzar_sello=administrador --permiso canjear=administrador
 ```
 Volver a poner el rol por defecto (ej. `--permiso forzar_sello=empleado`) quita el ajuste.
+
+### Servicios por sello
+Cada negocio puede tener una lista plana de servicios (sin precios). Si la tiene, el cajero ve un botón
+por servicio en vez de "+1 sello" (un solo toque) y un botón "Otro servicio" que suma el sello sin
+clasificar. Al forzar un sello se elige el servicio en un selector. Sin lista, todo funciona como antes.
+Los servicios no se borran: se desactivan, y el historial conserva su nombre. Las métricas muestran
+"Visitas por servicio" en el período elegido.
 
 **Antes de una demo**, regenerar los datos: el historial se crea relativo al día en que se corre el script
 (con días de antigüedad, "últimos 7 días" sale casi vacío) y `--reset` borra también los registros de prueba.
@@ -99,7 +107,8 @@ Safari del iPhone puede quedar en blanco (sí funciona en Android y en el PC).
 ### Scripts de administración
 ```bash
 uv run python -m scripts.crear_negocio --slug barberia-juan --nombre "Barbería Juan" \
-    --sellos 10 --premio "Corte gratis" --color-fondo "#1F2937" [--logo logo.png]
+    --sellos 10 --premio "Corte gratis" --color-fondo "#1F2937" [--logo logo.png] \
+    [--servicio "Corte" --servicio "Barba"]      # repetir el comando no duplica servicios
 uv run python -m scripts.crear_usuario_negocio --negocio barberia-juan \
     --email juan@correo.cl --nombre "Juan" --rol dueno     # empleado | administrador | dueno
 uv run python -m scripts.seed_demo --reset
@@ -156,7 +165,8 @@ railway ssh                        # shell dentro del contenedor (para los scrip
 2. En `railway ssh` (shell interactiva, porque `crear_usuario_negocio` pide la contraseña por teclado):
    ```bash
    python -m scripts.crear_negocio --slug barberia-juan --nombre "Barbería Juan" \
-       --sellos 10 --premio "Corte gratis" --color-fondo "#1F2937"
+       --sellos 10 --premio "Corte gratis" --color-fondo "#1F2937" \
+       --servicio "Corte" --servicio "Corte + barba" --servicio "Barba"
    python -m scripts.crear_usuario_negocio --negocio barberia-juan \
        --email juan@correo.cl --nombre "Juan" --rol dueno
    ```

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 
 {# Base de las pantallas del panel con sesión iniciada: barra con el negocio y "Salir".
-   Quien puede ver métricas (por defecto, administrador y dueño) ve además el menú. #}
+   Quien puede ver métricas o editar servicios (por defecto, administrador y dueño) ve además el
+   menú, con solo las secciones que su rol permite en este negocio. #}
 
 {% block titulo %}Panel · {{ negocio.nombre }}{% endblock %}
 
@@ -17,13 +18,16 @@
     <button class="boton-chico" type="submit">Salir</button>
   </form>
 </header>
-{% if puede(usuario, "ver_metricas") %}
+{% set metricas = puede(usuario, "ver_metricas") %}
+{% set editar_servicios = puede(usuario, "editar_servicios") %}
+{% if metricas or editar_servicios %}
 <nav class="menu-panel" aria-label="Secciones del panel">
-  {% for clave, url, texto in [
-     ("escaner", "/panel", "Escanear"),
-     ("metricas", "/dueno", "Métricas"),
-     ("clientes", "/dueno/clientes", "Clientes"),
-   ] %}
+  {% for clave, url, texto, visible in [
+     ("escaner", "/panel", "Escanear", true),
+     ("metricas", "/dueno", "Métricas", metricas),
+     ("clientes", "/dueno/clientes", "Clientes", metricas),
+     ("servicios", "/dueno/servicios", "Servicios", editar_servicios),
+   ] if visible %}
     <a href="{{ url }}" {% if seccion == clave %}aria-current="page"{% endif %}>{{ texto }}</a>
   {% endfor %}
 </nav>

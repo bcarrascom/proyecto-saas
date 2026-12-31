@@ -107,6 +107,26 @@
   {% endif %}
 </section>
 
+{% if r.por_servicio is not none %}
+{# Barras horizontales en HTML: con pocos servicios y nombres largos se leen mejor que un SVG. #}
+<section class="bloque bloque--servicios" aria-labelledby="titulo-servicios">
+  <h2 id="titulo-servicios" class="bloque__titulo">Visitas por servicio</h2>
+  {% if r.por_servicio %}
+    <ul class="por-servicio">
+      {% for f in r.por_servicio %}
+      <li class="por-servicio__fila {% if f.nombre is none %}por-servicio__fila--sin{% endif %}">
+        <span class="por-servicio__nombre">{{ f.nombre or "Sin servicio" }}</span>
+        <span class="por-servicio__cifra">{{ f.visitas | miles }} · {{ f.porcentaje }}%</span>
+        <span class="por-servicio__barra" aria-hidden="true"><span style="width: {{ f.porcentaje }}%"></span></span>
+      </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vacio">Todavía no hay visitas {{ r.periodo.frase }}.</p>
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="bloque" aria-labelledby="titulo-cumpleanos">
   <h2 id="titulo-cumpleanos" class="bloque__titulo">Cumpleaños de {{ MESES[r.hoy.month - 1] }}</h2>
   {% if r.cumpleanos %}

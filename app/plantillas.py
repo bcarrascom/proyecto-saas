@@ -109,6 +109,14 @@ def hace(fecha: datetime | None, ahora: datetime | None = None) -> str:
     return f"{local.day} {MESES_CORTOS[local.month - 1]}"
 
 
+def fecha_hora(fecha: datetime, ahora: datetime | None = None) -> str:
+    """'24 dic, 15:30' en hora de Chile; con el año si no es el actual ('24 dic 2025, 15:30')."""
+    local = fecha.astimezone(ZONA_CHILE)
+    anio_actual = (ahora or datetime.now(UTC)).astimezone(ZONA_CHILE).year
+    anio = f" {local.year}" if local.year != anio_actual else ""
+    return f"{local.day} {MESES_CORTOS[local.month - 1]}{anio}, {local:%H:%M}"
+
+
 templates.env.globals.update(
     logo_url=logo_url,
     iniciales=iniciales,
@@ -120,6 +128,7 @@ templates.env.globals.update(
     formatear_telefono=formatear_telefono,
     para_buscar=para_buscar,
     hace=hace,
+    fecha_hora=fecha_hora,
     MESES=MESES,
     MESES_CORTOS=MESES_CORTOS,
 )

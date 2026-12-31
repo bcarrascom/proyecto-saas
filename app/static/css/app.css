@@ -282,6 +282,30 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 .boton--premio { background: #15803d; }
 .boton:disabled { opacity: 0.5; cursor: default; }
 
+/* Un botón por servicio: dos columnas en el celular (tres si caben), siempre grandes. */
+.acciones__pregunta { margin: 0; color: var(--texto-suave); font-weight: 600; text-align: center; }
+.servicios-botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.boton--servicio { height: 100%; font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
+
+/* Historial de la ficha (permiso ver_historial). */
+.historial { margin-top: 24px; }
+.historial__titulo { margin: 0 0 8px; font-size: 1.05rem; }
+.historial__lista { list-style: none; margin: 0; padding: 0; }
+.historial__fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "que quien" "fecha fecha";
+  column-gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+  font-size: 0.95rem;
+}
+.historial__fila:first-child { border-top: 0; }
+.historial__que { grid-area: que; font-weight: 600; overflow-wrap: anywhere; }
+.historial__quien { grid-area: quien; color: var(--texto-suave); text-align: right; }
+.historial__fecha { grid-area: fecha; color: var(--texto-suave); font-size: 0.85rem; }
+.historial__fila--forzado .historial__que { color: #92400e; }
+
 .escaner { margin-top: 16px; }
 .boton--escanear { min-height: 120px; font-size: 1.6rem; }
 .escaner__visor { display: grid; gap: 12px; }
@@ -337,7 +361,9 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
   min-height: 44px;
   display: grid;
   place-items: center;
+  padding: 0 4px;
   border-radius: 9px;
+  font-size: 0.95rem;
   color: var(--texto-suave);
   font-weight: 700;
   text-decoration: none;
@@ -526,3 +552,62 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
   }
   .cliente-fila__visita { text-align: right; }
 }
+
+/* Visitas por servicio (métricas). */
+.por-servicio { list-style: none; margin: 8px 0 0; padding: 0; }
+.por-servicio__fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 8px 0;
+}
+.por-servicio__nombre { font-weight: 600; overflow-wrap: anywhere; }
+.por-servicio__cifra { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.por-servicio__barra {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  overflow: hidden;
+}
+.por-servicio__barra span { display: block; height: 100%; border-radius: inherit; background: #2a78d6; }
+.por-servicio__fila--sin .por-servicio__nombre { color: var(--texto-suave); font-weight: 400; }
+.por-servicio__fila--sin .por-servicio__barra span { background: #a1a1aa; }
+
+/* Lista de servicios (editar_servicios). */
+.servicios { margin-top: 16px; }
+.servicios__lista { list-style: none; margin: 0 0 20px; padding: 0; }
+.servicio-fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--borde);
+}
+.servicio-fila:first-child { border-top: 0; }
+.servicio-fila__nombre { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+.servicio-fila__acciones { display: flex; gap: 6px; }
+.boton-icono { min-width: 44px; font-size: 1.1rem; }
+.boton-chico:disabled { opacity: 0.35; cursor: default; }
+.servicio-fila__editar { grid-column: 1 / -1; }
+.servicio-fila__editar summary {
+  min-height: 40px;
+  padding: 8px 0;
+  color: var(--texto-suave);
+  font-weight: 600;
+  cursor: pointer;
+}
+.servicio-fila__editar form { margin-bottom: 10px; }
+.servicio-fila__form { display: grid; gap: 8px; }
+.servicio-fila__form .campo { margin-bottom: 0; }
+.servicio-fila--inactivo .servicio-fila__nombre { color: var(--texto-suave); font-weight: 600; }
+.servicios__agregar {
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.servicios__subtitulo { margin: 28px 0 0; font-size: 1.05rem; }
+.nota--izquierda { text-align: left; margin-top: 4px; }
